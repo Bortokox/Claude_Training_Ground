@@ -70,20 +70,84 @@ export function postDate(post: Post) {
 
 const newestFirst = (a: Post, b: Post) => postDate(b).localeCompare(postDate(a));
 
-export async function getAllPosts(): Promise<Post[]> {
+// ---------------------------------------------------------------------------
+// Loading posts
+//
+// Posts are kept in memory. Each call only checks the files' size and
+// modification time and re-reads the ones that changed, so pages don't
+// re-parse every post on every visit, yet edits made by hand are still
+// picked up. A file that can't be read is skipped (and reported in the admin
+// panel) instead of taking the whole site down.
+// ---------------------------------------------------------------------------
+
+type CacheEntry = { mtimeMs: number; size: number; post: Post | null; error?: string };
+const fileCache = new Map<string, CacheEntry>();
+
+export type BrokenPostFile = { file: string; error: string };
+
+function parsePost(text: string): Post {
+  const raw = JSON.parse(text);
+  const ok =
+    raw && typeof raw === "object" &&
+    typeof raw.id === "string" && typeof raw.slug === "string" &&
+    typeof raw.title === "string" && typeof raw.content === "string" &&
+    typeof raw.createdAt === "string";
+  if (!ok) throw new Error("missing id, slug, title, content or createdAt");
+  return normalize(raw);
+}
+
+async function loadAll(): Promise<{ posts: Post[]; broken: BrokenPostFile[] }> {
   let files: string[];
   try {
-    files = await fs.readdir(POSTS_DIR);
+    files = (await fs.readdir(POSTS_DIR)).filter((f) => f.endsWith(".json"));
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw err;
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    fileCache.clear();
+    return { posts: [], broken: [] };
   }
-  const posts = await Promise.all(
-    files
-      .filter((f) => f.endsWith(".json"))
-      .map(async (f) => normalize(JSON.parse(await fs.readFile(postPath(f), "utf8")))),
+
+  const present = new Set(files);
+  for (const file of fileCache.keys()) if (!present.has(file)) fileCache.delete(file);
+
+  await Promise.all(
+    files.map(async (file) => {
+      const path = postPath(file);
+      let stat;
+      try {
+        stat = await fs.stat(path);
+      } catch {
+        fileCache.delete(file); // removed in the meantime
+        return;
+      }
+      const cached = fileCache.get(file);
+      if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) return;
+      try {
+        const post = parsePost(await fs.readFile(path, "utf8"));
+        fileCache.set(file, { mtimeMs: stat.mtimeMs, size: stat.size, post });
+      } catch (err) {
+        const error = (err as Error).message;
+        console.error(`[posts] Skipping unreadable post file ${file}: ${error}`);
+        fileCache.set(file, { mtimeMs: stat.mtimeMs, size: stat.size, post: null, error });
+      }
+    }),
   );
-  return posts.sort(newestFirst);
+
+  const posts: Post[] = [];
+  const broken: BrokenPostFile[] = [];
+  for (const [file, entry] of fileCache) {
+    if (entry.post) posts.push(entry.post);
+    else broken.push({ file, error: entry.error ?? "unreadable" });
+  }
+  return { posts: posts.sort(newestFirst), broken };
+}
+
+export async function getAllPosts(): Promise<Post[]> {
+  return (await loadAll()).posts;
+}
+
+/** Post files that couldn't be read, shown as a warning in the admin panel. */
+export async function getBrokenPostFiles() {
+  return (await loadAll()).broken;
 }
 
 export async function getPublishedPosts() {
@@ -91,11 +155,8 @@ export async function getPublishedPosts() {
 }
 
 export async function getPostById(id: string): Promise<Post | null> {
-  try {
-    return normalize(JSON.parse(await fs.readFile(fileFor(id), "utf8")));
-  } catch {
-    return null;
-  }
+  if (!ID_RE.test(id)) return null;
+  return (await getAllPosts()).find((p) => p.id === id) ?? null;
 }
 
 export async function getPostBySlug(slug: string) {
@@ -175,6 +236,10 @@ async function write(post: Post) {
   const tmp = `${file}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(post, null, 2));
   await fs.rename(tmp, file); // atomic replace
+  // Update the cache right away, so a read straight after a save never sees
+  // the old version (even if the file's timestamp didn't visibly change).
+  const stat = await fs.stat(file);
+  fileCache.set(`${post.id}.json`, { mtimeMs: stat.mtimeMs, size: stat.size, post });
 }
 
 export async function createPost(input: PostInput) {
@@ -252,4 +317,5 @@ export async function discardPendingChanges(id: string) {
 
 export async function deletePost(id: string) {
   await fs.rm(fileFor(id), { force: true });
+  fileCache.delete(`${id}.json`);
 }

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { isAdmin } from "@/lib/auth";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -19,6 +19,9 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+// Colors the browser's address bar on phones to match the navigation bar.
+export const viewport: Viewport = { themeColor: "#0d1640" };
+
 // Applies the saved theme before the page paints, so there's no flash.
 const themeScript = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
@@ -30,6 +33,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <header className="site-header">
+          <div className="nav-pulse" aria-hidden="true">
+            <span />
+          </div>
           <div className="container header-inner">
             <Link href="/" className="logo">
               Bar<span>Tech</span>

@@ -108,6 +108,8 @@ The admin panel is **hidden from visitors**:
 
 Go to `http://localhost:3000<ADMIN_LOGIN_PATH>`, enter `ADMIN_PASSWORD`, and you land on the posts list. You stay logged in for **7 days** on that browser. **Log out** (top right of the posts list) takes you back to the home page.
 
+After **5 wrong passwords within 15 minutes**, that visitor has to wait **15 minutes** before trying again (the form says *Too many attempts. Try again in N minutes.*), even with the right password. If you lock yourself out, wait, or restart the server, which clears the count.
+
 ### The posts list (`/admin`)
 
 Shows every post, newest first, with:
@@ -117,6 +119,8 @@ Shows every post, newest first, with:
 - **View:** opens the post as readers see it. Drafts can be viewed too, but only by you; they show a "Draft" label.
 - **Edit** and **Delete** (asks for confirmation).
 - Drafts without a title show as *(untitled)*.
+
+If a post file in `data/posts` is damaged (for example after editing it by hand), the site keeps working without that post, and a red box at the top of this list names the file and what's wrong with it. Fix the file in a text editor, or restore it from a backup, and the post comes back on the next page load.
 
 ### Editing the About page
 
@@ -128,7 +132,7 @@ To edit it, click **Edit About page** on the posts list, or the **✏️ Edit th
 - **Photo (optional):** a picture of you or a logo, shown in a circle next to the title. Drag it onto the box or click to choose.
 - **Text:** in [Markdown](#writing-posts-in-markdown), with the same photo tools as posts (drag & drop, paste, **📷 Insert photo**) and a **Preview** tab.
 
-Click **Save About page** to publish your changes; there's no draft step and no autosave for this page. The status next to the buttons shows *Unsaved changes* until you save, and the browser warns you if you try to leave with unsaved changes. **View page** opens `/about` in a new tab.
+Click **Save About page** (or press **Ctrl+S**, **⌘S** on a Mac) to publish your changes; there's no draft step and no autosave for this page. The status next to the buttons shows *Unsaved changes* until you save, and the browser warns you if you try to leave with unsaved changes. **View page** opens `/about` in a new tab.
 
 ### Writing a post
 
@@ -193,6 +197,8 @@ How autosave treats each kind of post:
 - **Draft:** saved directly.
 - **Published post:** your edits are stored separately as **unsaved edits**. Readers keep seeing the published version until you click **Save changes**. If you leave and come back, the editor opens with your unsaved edits and a yellow banner; **Discard edits** throws them away and restores the published version.
 
+Press **Ctrl+S** (**⌘S** on a Mac) to save immediately instead of waiting. It does the same as autosave: it never publishes anything, and on a published post your edits stay private until you click **Save changes**.
+
 Safety nets: if you close the tab or click away right after typing, a last save is sent anyway, and the browser asks before closing a page with unsaved changes.
 
 ---
@@ -254,7 +260,9 @@ Notes:
 
 ### Features in detail
 
-- **Navigation bar:** the BarTech logo (links to the home page), **About**, search and the dark-mode button. It's a dark tech-style bar with a circuit-board pattern and light pulses moving along the traces. It stays at the top while scrolling. The pulses are switched off for visitors whose system asks for reduced motion.
+- **Navigation bar:** the BarTech logo (links to the home page), **About**, search and the dark-mode button. It's a dark tech-style bar with a circuit-board pattern and light pulses moving along the traces. It stays at the top while scrolling. The pulses are switched off for visitors whose system asks for reduced motion, and they're drawn by the graphics card, so an open tab doesn't keep repainting the page or draining laptop and phone batteries.
+- **Site icon:** a "B" with circuit nodes, used in browser tabs, bookmarks, and when a visitor adds the blog to a phone's home screen (with the name *BarTech* and a matching address-bar color).
+- **Error pages:** if a page fails to load, visitors see a friendly *Something went wrong* message with **Try again** and **Back to the blog**, inside the normal site layout, instead of a blank error.
 - **Dark mode:** follows the visitor's system setting by default. The sun/moon button in the header switches it, and the choice is remembered in that browser.
 - **Post dates:** posts show, and are sorted by, the date they were **first published**, not when you started writing them. So a post drafted on Monday and published on Friday shows Friday. Unpublishing and republishing keeps the original publish date.
 - **Reading time:** estimated at 220 words per minute; code blocks aren't counted.
@@ -320,7 +328,7 @@ A post file looks like this:
 - Photo file names are random and include the image size (`-2400x1350`), so pages can reserve the right space before the image loads and nothing jumps around.
 - Files are written atomically (to a temporary file, then renamed), so a crash mid-save can't leave a half-written post.
 
-You can edit these files by hand while the server is stopped, but the admin panel is the safer way.
+You can edit these files by hand, even while the server is running: posts are kept in memory, and each page load only checks the files' modification times and re-reads the ones that changed, so your edit shows up right away. If you break a file's JSON, that post is hidden and the admin panel tells you which file to fix (see [The posts list](#the-posts-list-admin)). The admin panel is still the safer way.
 
 ### Security
 
@@ -329,7 +337,7 @@ You can edit these files by hand while the server is stopped, but the admin pane
 - **Uploads:** only real images of the allowed types and sizes are accepted. Each gets a new random name, and they're served with headers that stop browsers from treating them as anything else. SVG is not allowed, because SVG files can contain scripts.
 - **Posts:** raw HTML in Markdown is ignored, on the site and in the RSS feed.
 - **Drafts and unsaved edits** are only visible to you while logged in.
-- **Not included:** there's no limit on login attempts, so use a long password, especially once the site is online.
+- **Login attempts are limited:** 5 wrong passwords in 15 minutes locks that visitor out for 15 minutes, and each wrong password is answered slowly. If more than 100 wrong passwords arrive in an hour from anywhere, all logins pause until the hour is up, which stops guessing spread over many addresses. The counts are kept in memory, so restarting the server resets them. Visitors are told apart by the address Cloudflare (or another proxy) reports. Still use a long password: the limits slow guessing down, they don't make a short password safe.
 
 ### Technology
 
@@ -442,6 +450,8 @@ The login cookie is only sent over HTTPS in production, so use HTTPS.
 | **Photo upload fails** | Check the file is JPG, PNG, GIF, WebP or AVIF and under 10 MB. HEIC photos from iPhones aren't supported: export them as JPG first. |
 | **Link previews show the wrong address** | Set `SITE_URL` to your public address and restart. |
 | **A post's old link stopped working** | Published posts keep their address, so this only happens to posts renamed before that rule existed. Changing the title back (while it's a draft) restores the old address. |
+| **"Too many attempts"** when logging in | Wait the number of minutes shown, or restart the server to clear the lock. |
+| **A post disappeared / red box on the posts list** | Its file in `data/posts` is damaged. The box names the file and the problem; fix it in a text editor or restore it from a backup. |
 | **Errors after updating** | Run `npm install`, delete the `.next` folder, and restart. |
 
 ---
@@ -459,6 +469,9 @@ app/                         Pages and server routes (Next.js App Router)
 ├── about/page.tsx           About page
 ├── feed.xml/route.ts        RSS feed
 ├── sitemap.ts, robots.ts    Sitemap and robots.txt
+├── manifest.ts              Home-screen name, icons and colors for phones
+├── icon.svg, favicon.ico, apple-icon.png   Site icons
+├── error.tsx, global-error.tsx             "Something went wrong" pages
 ├── uploads/[name]/route.ts  Serves uploaded photos
 ├── api/upload/route.ts      Photo upload (admin only)
 ├── api/autosave/route.ts    Autosave (admin only)
@@ -466,6 +479,7 @@ app/                         Pages and server routes (Next.js App Router)
 components/                  React components (editor, cards, table of contents, …)
 lib/                         Logic: posts storage, auth, search, Markdown helpers, settings
 public/images/circuit.svg    Circuit-board pattern used in the navigation bar
+public/icons/                Larger icons for phone home screens
 proxy.ts                     Hides the admin panel and serves the secret login path
 next.config.ts               Next.js settings (image optimization)
 .env.example                 Template for your .env.local settings

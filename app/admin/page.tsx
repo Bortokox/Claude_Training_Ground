@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { getAllPosts } from "@/lib/posts";
+import { getAllPosts, getBrokenPostFiles } from "@/lib/posts";
 import { formatDate } from "@/lib/format";
 import { deletePost, logout } from "./actions";
 import ConfirmButton from "@/components/ConfirmButton";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   await requireAdmin();
-  const posts = await getAllPosts();
+  const [posts, broken] = await Promise.all([getAllPosts(), getBrokenPostFiles()]);
 
   return (
     <div className="admin">
@@ -29,6 +29,25 @@ export default async function AdminPage() {
           </form>
         </div>
       </div>
+
+      {broken.length > 0 && (
+        <div className="notice warning" role="alert">
+          <p>
+            <strong>
+              {broken.length === 1 ? "1 post file couldn't be read" : `${broken.length} post files couldn't be read`}
+            </strong>{" "}
+            and {broken.length === 1 ? "is" : "are"} hidden from the site. The rest of the blog works normally. Open the
+            file in a text editor and fix it (usually a missing comma or quote), or restore it from a backup:
+          </p>
+          <ul>
+            {broken.map((b) => (
+              <li key={b.file}>
+                <code>data/posts/{b.file}</code> — {b.error}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {posts.length === 0 ? (
         <p className="empty">No posts yet — create your first one.</p>

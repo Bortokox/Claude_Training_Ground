@@ -7,6 +7,7 @@ import { useAutosave, type AutosaveMode, type AutosaveStatus } from "./useAutosa
 import { useUploads } from "./imageUpload";
 import ImageField from "./ImageField";
 import MarkdownField from "./MarkdownField";
+import { SaveShortcutHint, useSaveShortcut } from "./useSaveShortcut";
 import type { Post } from "@/lib/posts";
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -46,6 +47,9 @@ export default function PostEditor({ post }: { post?: Post }) {
   const [discarding, startDiscard] = useTransition();
   const isPublished = post?.published ?? false;
   const { schedule, resume } = autosave;
+  // Ctrl+S saves right away without waiting for autosave. It never publishes:
+  // on a published post the edits stay private until "Save changes".
+  useSaveShortcut(() => autosave.save());
 
   // Content and cover change without an input event (photo uploads), so watch them too.
   useEffect(() => schedule(), [content, cover, schedule]);
@@ -170,6 +174,7 @@ export default function PostEditor({ post }: { post?: Post }) {
           Back to posts
         </Link>
         <AutosaveIndicator status={autosave.status} mode={autosave.mode} savedAt={autosave.savedAt} error={autosave.error} />
+        <SaveShortcutHint action={isPublished ? "saves your edits privately" : "saves the draft now"} />
       </div>
     </form>
   );

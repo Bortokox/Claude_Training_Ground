@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { isAdmin } from "@/lib/auth";
 import { normalizeNewlines, parseTags } from "@/lib/format";
 import { autosavePost } from "@/lib/posts";
@@ -41,8 +40,8 @@ export async function POST(request: Request) {
       coverImage: coverImage || null,
       tags: parseTags(str("tags")),
     });
-    // Drafts can be previewed by the admin, so refresh cached pages.
-    if (result.mode === "draft") revalidatePath("/", "layout");
+    // No cache refresh needed: drafts aren't on any public page, and every
+    // page reads posts fresh (only changed files are re-read).
     return NextResponse.json({ id: result.post.id, slug: result.post.slug, mode: result.mode, savedAt: result.savedAt });
   } catch (err) {
     const message = (err as Error).message;

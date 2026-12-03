@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
 import { normalizeNewlines, parseTags } from "@/lib/format";
 import { saveAboutPage } from "@/lib/about";
+import { clientKey, loginBlockedFor, recordLoginFailure, recordLoginSuccess } from "@/lib/rate-limit";
 import {
   createPost,
   deletePost as removePost,
@@ -15,10 +17,22 @@ import {
 
 export type FormState = { error?: string };
 
+const tooMany = (ms: number) => {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  return { error: `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.` };
+};
+
 export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
+  const client = clientKey(await headers());
+  const blocked = loginBlockedFor(client);
+  if (blocked) return tooMany(blocked);
+
   if (!checkPassword(String(formData.get("password") ?? ""))) {
-    return { error: "Wrong password." };
+    const lockedFor = recordLoginFailure(client);
+    await new Promise((r) => setTimeout(r, 750)); // slows down guessing
+    return lockedFor ? tooMany(lockedFor) : { error: "Wrong password." };
   }
+  recordLoginSuccess(client);
   await startSession();
   redirect("/admin");
 }

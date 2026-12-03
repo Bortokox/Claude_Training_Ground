@@ -6,6 +6,7 @@ import { saveAbout } from "@/app/admin/actions";
 import { useUploads } from "./imageUpload";
 import ImageField from "./ImageField";
 import MarkdownField from "./MarkdownField";
+import { SaveShortcutHint, useSaveShortcut } from "./useSaveShortcut";
 import type { AboutPage } from "@/lib/about";
 
 export default function AboutEditor({ page }: { page: AboutPage }) {
@@ -14,6 +15,10 @@ export default function AboutEditor({ page }: { page: AboutPage }) {
   const [content, setContent] = useState(page.content);
   const [photo, setPhoto] = useState(page.photo ?? "");
   const uploads = useUploads();
+  const formRef = useRef<HTMLFormElement>(null);
+  useSaveShortcut(() => {
+    if (!saving && !uploads.uploading) formRef.current?.requestSubmit();
+  });
 
   // "Unsaved changes" = the form differs from what was last saved.
   const current = JSON.stringify({ title: title.trim(), content, photo });
@@ -32,7 +37,7 @@ export default function AboutEditor({ page }: { page: AboutPage }) {
   }, [dirty]);
 
   return (
-    <form action={action} className="form editor" onSubmit={() => (submitted.current = current)}>
+    <form ref={formRef} action={action} className="form editor" onSubmit={() => (submitted.current = current)}>
       <input type="hidden" name="photo" value={photo} />
 
       <label>
@@ -81,6 +86,7 @@ export default function AboutEditor({ page }: { page: AboutPage }) {
                 ? `Last saved ${new Date(page.updatedAt).toLocaleString()}`
                 : "Showing the default text. Save to make it yours"}
         </span>
+        <SaveShortcutHint action="saves" />
       </div>
     </form>
   );
