@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { getPublishedPosts } from "@/lib/posts";
-import { formatDate } from "@/lib/format";
+import { getAllTags, getPublishedPosts } from "@/lib/posts";
 import { isAdmin } from "@/lib/auth";
+import PostCard from "@/components/PostCard";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const posts = await getPublishedPosts();
+  const [posts, tags] = await Promise.all([getPublishedPosts(), getAllTags()]);
 
   return (
     <>
@@ -15,6 +15,16 @@ export default async function HomePage() {
         <p>Notes, guides and stories about technology.</p>
       </section>
 
+      {tags.length > 0 && (
+        <nav className="tag-bar" aria-label="Tags">
+          {tags.map((t) => (
+            <Link key={t.slug} href={`/tags/${t.slug}`} className="tag">
+              #{t.name} <span>{t.count}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
+
       {posts.length === 0 ? (
         <p className="empty">
           No posts yet.{" "}
@@ -22,19 +32,8 @@ export default async function HomePage() {
         </p>
       ) : (
         <div className="post-grid">
-          {posts.map((post) => (
-            <Link key={post.id} href={`/posts/${post.slug}`} className="post-card">
-              {post.coverImage ? (
-                <img src={post.coverImage} alt="" className="post-card-image" />
-              ) : (
-                <div className="post-card-image placeholder">BarTech</div>
-              )}
-              <div className="post-card-body">
-                <time>{formatDate(post.createdAt)}</time>
-                <h2>{post.title}</h2>
-                {post.excerpt && <p>{post.excerpt}</p>}
-              </div>
-            </Link>
+          {posts.map((post, i) => (
+            <PostCard key={post.id} post={post} preload={i < 3} />
           ))}
         </div>
       )}

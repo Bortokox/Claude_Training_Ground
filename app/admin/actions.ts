@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
+import { parseTags } from "@/lib/format";
 import { createPost, deletePost as removePost, updatePost, type PostInput } from "@/lib/posts";
 
 export type FormState = { error?: string };
@@ -31,6 +32,7 @@ function readPost(formData: FormData): PostInput | string {
     excerpt: String(formData.get("excerpt") ?? "").trim(),
     content,
     coverImage: coverImage || null,
+    tags: parseTags(String(formData.get("tags") ?? "")),
     published: formData.get("published") === "on",
   };
 }

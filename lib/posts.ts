@@ -2,6 +2,7 @@ import "server-only";
 import { promises as fs } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { POSTS_DIR, postPath } from "./storage";
+import { slugify } from "./format";
 
 export type Post = {
   id: string;
@@ -10,6 +11,7 @@ export type Post = {
   excerpt: string;
   content: string; // Markdown
   coverImage: string | null;
+  tags: string[];
   published: boolean;
   createdAt: string;
   updatedAt: string;
@@ -20,26 +22,20 @@ export type PostInput = {
   excerpt: string;
   content: string;
   coverImage: string | null;
+  tags: string[];
   published: boolean;
 };
 
 const ID_RE = /^[a-f0-9-]{36}$/;
 
+// Fill in fields added after a post was first saved.
+function normalize(raw: Post): Post {
+  return { ...raw, tags: Array.isArray(raw.tags) ? raw.tags : [] };
+}
+
 function fileFor(id: string) {
   if (!ID_RE.test(id)) throw new Error("Invalid post id");
   return postPath(`${id}.json`);
-}
-
-export function slugify(text: string) {
-  return (
-    text
-      .normalize("NFKD")
-      .replace(/[̀-ͯ]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 80) || "post"
-  );
 }
 
 export async function getAllPosts(): Promise<Post[]> {
@@ -53,7 +49,7 @@ export async function getAllPosts(): Promise<Post[]> {
   const posts = await Promise.all(
     files
       .filter((f) => f.endsWith(".json"))
-      .map(async (f) => JSON.parse(await fs.readFile(postPath(f), "utf8")) as Post),
+      .map(async (f) => normalize(JSON.parse(await fs.readFile(postPath(f), "utf8")))),
   );
   return posts.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -64,7 +60,7 @@ export async function getPublishedPosts() {
 
 export async function getPostById(id: string): Promise<Post | null> {
   try {
-    return JSON.parse(await fs.readFile(fileFor(id), "utf8")) as Post;
+    return normalize(JSON.parse(await fs.readFile(fileFor(id), "utf8")));
   } catch {
     return null;
   }
@@ -72,6 +68,24 @@ export async function getPostById(id: string): Promise<Post | null> {
 
 export async function getPostBySlug(slug: string) {
   return (await getAllPosts()).find((p) => p.slug === slug) ?? null;
+}
+
+export async function getPostsByTag(tagSlug: string) {
+  return (await getPublishedPosts()).filter((p) => p.tags.some((t) => slugify(t) === tagSlug));
+}
+
+/** Tags used by published posts, with how many posts use each. */
+export async function getAllTags() {
+  const tags = new Map<string, { name: string; slug: string; count: number }>();
+  for (const post of await getPublishedPosts()) {
+    for (const name of post.tags) {
+      const slug = slugify(name);
+      const entry = tags.get(slug) ?? { name, slug, count: 0 };
+      entry.count++;
+      tags.set(slug, entry);
+    }
+  }
+  return [...tags.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
 async function uniqueSlug(title: string, excludeId?: string) {

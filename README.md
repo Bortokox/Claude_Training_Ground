@@ -17,10 +17,16 @@ For production: `npm run build && npm start`.
 
 ## Features
 
-- Public home page with post cards (cover photo, date, short description)
+- Home page with post cards (cover photo, date, reading time, tags) and a tag bar
+- Tag pages (`/tags/<tag>`) listing every post with that tag
 - Post pages rendered from Markdown (GitHub-flavored: tables, task lists, code blocks)
-- Admin panel: create, edit, delete posts; publish or keep as draft
-- Cover photo upload and **Insert photo** button that uploads an image and drops it into the post
+- Syntax-highlighted code blocks with a **Copy** button (write ```` ```ts ````, ```` ```python ````, ...)
+- Dark mode: follows your system setting, with a toggle in the header that remembers your choice
+- Link previews (Open Graph / Twitter cards) with title, description and cover photo when posts are shared
+- Optimized images: photos are resized per screen, served as AVIF/WebP and lazy-loaded
+- Admin panel: create, edit, delete posts; publish or keep as draft; tags
+- Photos: drag & drop or paste straight into the editor, or use **Insert photo** (multiple at once)
+- Uploaded photos are auto-rotated, capped at 2400 px wide, and stripped of EXIF/GPS metadata
 - Live Markdown preview
 - Drafts are hidden from visitors but viewable by the logged-in admin
 
@@ -46,5 +52,7 @@ Bookmark your secret login URL. After logging out you're sent back to the home p
 Change the storage location with `DATA_DIR`. The `data/` folder is git-ignored; back it up to keep your content.
 
 Uploads accept JPG, PNG, GIF, WebP and AVIF up to 10 MB.
+
+Set `SITE_URL` to your blog's public address in production so shared links show the right preview image.
 
 > Note: because content is written to local disk, host BarTech somewhere with a persistent filesystem (your own machine, a VPS, Docker with a volume). Serverless hosts like Vercel do not keep written files.

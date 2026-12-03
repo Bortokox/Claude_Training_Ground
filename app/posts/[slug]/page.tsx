@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Markdown from "@/components/Markdown";
+import BlogImage from "@/components/BlogImage";
+import TagList from "@/components/TagList";
 import { getPostBySlug } from "@/lib/posts";
 import { isAdmin } from "@/lib/auth";
-import { formatDate } from "@/lib/format";
+import { formatDate, readingTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +21,29 @@ async function load(slug: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await load((await params).slug);
-  return post ? { title: post.title, description: post.excerpt } : {};
+  if (!post) return {};
+  const images = post.coverImage ? [{ url: post.coverImage, alt: post.title }] : undefined;
+  return {
+    title: post.title,
+    description: post.excerpt || undefined,
+    alternates: { canonical: `/posts/${post.slug}` },
+    openGraph: {
+      type: "article",
+      title: post.title,
+      description: post.excerpt || undefined,
+      url: `/posts/${post.slug}`,
+      publishedTime: post.createdAt,
+      modifiedTime: post.updatedAt,
+      tags: post.tags,
+      images,
+    },
+    twitter: {
+      card: post.coverImage ? "summary_large_image" : "summary",
+      title: post.title,
+      description: post.excerpt || undefined,
+      images: post.coverImage ? [post.coverImage] : undefined,
+    },
+  };
 }
 
 export default async function PostPage({ params }: Props) {
@@ -33,8 +57,13 @@ export default async function PostPage({ params }: Props) {
       </Link>
       {!post.published && <p className="badge draft">Draft — only you can see this</p>}
       <h1>{post.title}</h1>
-      <time>{formatDate(post.createdAt)}</time>
-      {post.coverImage && <img src={post.coverImage} alt="" className="post-cover" />}
+      <p className="meta">
+        <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time> · {readingTime(post.content)}
+      </p>
+      <TagList tags={post.tags} />
+      {post.coverImage && (
+        <BlogImage src={post.coverImage} alt="" className="post-cover" preload sizes="(max-width: 760px) 100vw, 720px" />
+      )}
       <Markdown>{post.content}</Markdown>
     </article>
   );

@@ -1,11 +1,27 @@
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import rehypeHighlight from "rehype-highlight";
+import BlogImage from "./BlogImage";
+import CopyButton from "./CopyButton";
+
+const components: Components = {
+  pre: ({ children }) => (
+    <div className="code-block">
+      <pre>{children}</pre>
+      <CopyButton />
+    </div>
+  ),
+  img: ({ src, alt }) => (typeof src === "string" ? <BlogImage src={src} alt={alt ?? ""} /> : null),
+};
 
 // Raw HTML in posts is ignored (react-markdown's safe default).
+// Code blocks are highlighted when a language is given, e.g. ```ts
 export default function Markdown({ children }: { children: string }) {
   return (
     <div className="prose">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={components}>
+        {children}
+      </ReactMarkdown>
     </div>
   );
 }
