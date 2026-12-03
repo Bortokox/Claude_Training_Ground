@@ -13,17 +13,26 @@ import type { Post } from "@/lib/posts";
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 function AutosaveIndicator({ status, mode, savedAt, error }: { status: AutosaveStatus; mode: AutosaveMode; savedAt: string | null; error: string }) {
-  let text: string;
-  if (status === "saving") text = "Saving…";
-  else if (status === "error") text = error.startsWith("You've been logged out") ? error : `Couldn't autosave (${error}). Retrying…`;
-  else if (status === "dirty") text = "Unsaved changes…";
-  else if (status === "saved" && savedAt)
+  // `short` is shown on phones, where the bar has room for a few words only.
+  let text: string, short: string;
+  const loggedOut = error.startsWith("You've been logged out");
+  if (status === "saving") text = short = "Saving…";
+  else if (status === "error") {
+    text = loggedOut ? error : `Couldn't autosave (${error}). Retrying…`;
+    short = loggedOut ? "Logged out: copy your text" : "Not saved, retrying…";
+  } else if (status === "dirty") text = short = "Unsaved changes…";
+  else if (status === "saved" && savedAt) {
     text = mode === "pending" ? `Changes autosaved at ${timeOf(savedAt)}, not live until you click Save` : `Draft saved at ${timeOf(savedAt)}`;
-  else text = mode === "pending" ? "Autosave on: edits stay private until you click Save" : "Autosave on";
+    short = mode === "pending" ? `Saved privately ${timeOf(savedAt)}` : `Saved ${timeOf(savedAt)}`;
+  } else {
+    text = mode === "pending" ? "Autosave on: edits stay private until you click Save" : "Autosave on";
+    short = "Autosave on";
+  }
   return (
-    <span className={`autosave-status ${status}`} role="status" aria-live="polite">
+    <span className={`autosave-status ${status}`} role="status" aria-live="polite" title={text}>
       <span className="dot" aria-hidden="true" />
-      {text}
+      <span className="long">{text}</span>
+      <span className="short">{short}</span>
     </span>
   );
 }
@@ -170,7 +179,7 @@ export default function PostEditor({ post }: { post?: Post }) {
         >
           {isPublished ? "Unpublish" : "Save draft"}
         </button>
-        <Link href="/admin" className="btn">
+        <Link href="/admin" className="btn wide-only">
           Back to posts
         </Link>
         <AutosaveIndicator status={autosave.status} mode={autosave.mode} savedAt={autosave.savedAt} error={autosave.error} />

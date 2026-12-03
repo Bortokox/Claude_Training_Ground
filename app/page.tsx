@@ -1,18 +1,36 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { paginate } from "@/lib/pagination";
+import Pagination from "@/components/Pagination";
 import { getAllTags, getPublishedPosts } from "@/lib/posts";
 import { isAdmin } from "@/lib/auth";
 import PostCard from "@/components/PostCard";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
-  const [posts, tags] = await Promise.all([getPublishedPosts(), getAllTags()]);
+type Props = { searchParams: Promise<{ page?: string | string[] }> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const page = Number((await searchParams).page);
+  // Later pages get their own title; page 1 keeps the site's default one.
+  return page > 1 ? { title: `All posts, page ${page}` } : {};
+}
+
+export default async function HomePage({ searchParams }: Props) {
+  const [allPosts, tags] = await Promise.all([getPublishedPosts(), getAllTags()]);
+  const result = paginate(allPosts, (await searchParams).page);
+  if (!result) notFound();
+  const { items: posts, page, pages } = result;
 
   return (
     <>
       <section className="hero">
         <h1>BarTech</h1>
-        <p>Notes, guides and stories about technology.</p>
+        <p>
+          Notes, guides and stories about technology.
+          {page > 1 && <span className="page-note"> · Page {page} of {pages}</span>}
+        </p>
       </section>
 
       {tags.length > 0 && (
@@ -37,6 +55,7 @@ export default async function HomePage() {
           ))}
         </div>
       )}
+      <Pagination page={page} pages={pages} basePath="/" />
     </>
   );
 }

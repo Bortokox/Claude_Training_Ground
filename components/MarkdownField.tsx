@@ -4,6 +4,22 @@ import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import Markdown from "./Markdown";
 import { ACCEPT_IMAGES } from "@/lib/uploads";
 import { altText, dropHandlers, imageFiles, uploadImage, type Uploads } from "./imageUpload";
+import { applyFormat, continueList, type FormatAction, type TextEdit } from "@/lib/markdown-format";
+import { useIsMac } from "./useSaveShortcut";
+
+/** Toolbar buttons: action, label for screen readers, what's shown, shortcut key. */
+const FORMAT_BUTTONS: { action: FormatAction; label: string; icon: React.ReactNode; key?: string; group?: boolean }[] = [
+  { action: "bold", label: "Bold", icon: <b>B</b>, key: "B" },
+  { action: "italic", label: "Italic", icon: <i>I</i>, key: "I" },
+  { action: "h2", label: "Heading", icon: "H2", group: true },
+  { action: "h3", label: "Sub-heading", icon: "H3" },
+  { action: "link", label: "Link", icon: "🔗", key: "K", group: true },
+  { action: "bullets", label: "Bulleted list", icon: "•≡" },
+  { action: "numbers", label: "Numbered list", icon: "1≡" },
+  { action: "quote", label: "Quote", icon: "❝" },
+  { action: "code", label: "Code (select several lines for a code block)", icon: "</>" },
+];
+const SHORTCUT_KEYS: Record<string, FormatAction> = { b: "bold", i: "italic", k: "link" };
 
 let uploadCounter = 0;
 
@@ -32,6 +48,33 @@ export default function MarkdownField({
   const [dragging, setDragging] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mac = useIsMac();
+
+  /**
+   * Applies an edit through the browser's own text insertion, so Ctrl+Z
+   * undoes it like typing. Falls back to setting the value directly.
+   */
+  function applyEdit(edit: TextEdit) {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(edit.from, edit.to);
+    const done = edit.insert
+      ? document.execCommand("insertText", false, edit.insert)
+      : edit.from === edit.to || document.execCommand("delete");
+    if (!done) {
+      setValue((prev) => prev.slice(0, edit.from) + edit.insert + prev.slice(edit.to));
+      requestAnimationFrame(() => el.setSelectionRange(edit.selStart, edit.selEnd));
+      return;
+    }
+    el.setSelectionRange(edit.selStart, edit.selEnd);
+  }
+
+  function format(action: FormatAction) {
+    const el = textareaRef.current;
+    if (!el) return;
+    applyEdit(applyFormat(action, { text: el.value, start: el.selectionStart, end: el.selectionEnd }));
+  }
 
   /**
    * Uploads photos at the cursor. A placeholder appears right away and is
@@ -91,11 +134,45 @@ export default function MarkdownField({
           />
         </div>
       </div>
+      {tab === "write" && (
+        <div className="format-bar" role="toolbar" aria-label="Formatting">
+          {FORMAT_BUTTONS.map((b) => (
+            <button
+              key={b.action}
+              type="button"
+              className={b.group ? "group-start" : undefined}
+              aria-label={b.label}
+              title={b.key ? `${b.label} (${mac ? "⌘" : "Ctrl+"}${b.key})` : b.label}
+              // Keep the text selected while clicking.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => format(b.action)}
+            >
+              {b.icon}
+            </button>
+          ))}
+        </div>
+      )}
       <textarea
         ref={textareaRef}
         name={name}
         value={value}
         onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+            const action = SHORTCUT_KEYS[e.key.toLowerCase()];
+            if (action) {
+              e.preventDefault();
+              format(action);
+            }
+          } else if (e.key === "Enter" && !e.shiftKey && !e.altKey && !e.nativeEvent.isComposing) {
+            const el = e.currentTarget;
+            const edit = continueList({ text: el.value, start: el.selectionStart, end: el.selectionEnd });
+            if (edit) {
+              e.preventDefault();
+              applyEdit(edit);
+            }
+          }
+        }}
         onPaste={(e) => {
           const files = imageFiles(e.clipboardData.files);
           if (files.length) {
@@ -111,7 +188,8 @@ export default function MarkdownField({
       />
       {tab === "write" && (
         <small className="hint">
-          Tip: drag &amp; drop or paste photos into the text. Use ```js (or ts, python, bash…) for highlighted code.
+          Tip: select text and use the buttons above, or {mac ? "⌘" : "Ctrl+"}B, I and K. Drag &amp; drop or paste photos into
+          the text. For highlighted code, put the language after the first ``` (e.g. ```js, ```python).
         </small>
       )}
       {tab === "preview" && (

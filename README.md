@@ -120,6 +120,8 @@ Shows every post, newest first, with:
 - **Edit** and **Delete** (asks for confirmation).
 - Drafts without a title show as *(untitled)*.
 
+On a phone the list becomes one card per post, with big **View** and **Edit** buttons and **Delete** set apart on the right so it's hard to tap by mistake. In the editor, the Save bar shrinks to a single row with a short status (e.g. *Saved 14:03*); **Back to posts** is hidden there, so use **Admin** in the navigation bar.
+
 If a post file in `data/posts` is damaged (for example after editing it by hand), the site keeps working without that post, and a red box at the top of this list names the file and what's wrong with it. Fix the file in a text editor, or restore it from a backup, and the post comes back on the next page load.
 
 ### Editing the About page
@@ -144,7 +146,22 @@ Click **+ New post** and fill in:
 | **Short description** | Optional. Shown on post cards, in search results, in the RSS feed and in link previews. |
 | **Tags** | Optional, comma separated, e.g. `React, Next.js, Tutorial`. Up to 10 tags; duplicates are removed (`react` and `React` count as one). |
 | **Cover photo** | Optional. Drag a photo onto the box or click it to choose a file. **Remove** takes it off again. |
-| **Content** | The post itself, in [Markdown](#writing-posts-in-markdown). Use the **Write** / **Preview** tabs to see how it will look. |
+| **Content** | The post itself, in [Markdown](#writing-posts-in-markdown). Use the **Write** / **Preview** tabs to see how it will look. The formatting buttons above the text box add the Markdown for you (see below). |
+
+#### Formatting buttons
+
+You don't need to remember Markdown: select some text and click a button above the text box. Clicking the same button again removes the formatting, and **Ctrl+Z** undoes a click like any typing.
+
+| Button | What it does | Shortcut |
+| --- | --- | --- |
+| **B** / *I* | Bold / italic | Ctrl+B / Ctrl+I |
+| **H2** / **H3** | Turns the line into a heading / sub-heading (these build the table of contents) | |
+| 🔗 | Makes the selected text a link. Paste the address over the selected `https://`. If you selected an address, it becomes the link and you type its text. | Ctrl+K |
+| •≡ / 1≡ | Bulleted / numbered list, for every selected line | |
+| ❝ | Quote | |
+| `</>` | Code: inline for a few words, a code block if you selected several lines (or are on an empty line) | |
+
+On a Mac, use ⌘ instead of Ctrl. Inside a list or quote, **Enter** starts the next item (numbered lists count up); pressing Enter on an empty item ends the list.
 
 > **Post addresses are fixed once published.** While a post is a draft, its address follows the title. From the moment it's first published, the address never changes: you can rename the post freely, or unpublish and republish it, and links people have shared keep working. Under the Title field the editor shows the current address and whether it's still following the title or already fixed.
 
@@ -251,9 +268,9 @@ Notes:
 | Page | Address | What's on it |
 | --- | --- | --- |
 | About | `/about` | The page about you and the blog, edited in the admin panel. |
-| Home | `/` | Introduction, a bar of all tags (with post counts), and cards for every published post: cover photo, date, reading time, title, description and tags. |
+| Home | `/` | Introduction, a bar of all tags (with post counts), and cards for the published posts, newest first: cover photo, date, reading time, title, description and tags. 12 posts per page; **← Newer** / **Older →** and page numbers at the bottom (`/?page=2`, …). |
 | Post | `/posts/<slug>` | The full post with cover photo, date, reading time, tags, a table of contents, a reading progress bar and related posts. |
-| Tag | `/tags/<tag>` | All posts with that tag. Click any `#tag` to get there. |
+| Tag | `/tags/<tag>` | All posts with that tag, 12 per page like the home page. Click any `#tag` to get there. |
 | Search | `/search` | Search box with results as you type. |
 | RSS feed | `/feed.xml` | For feed reader apps. |
 | Sitemap / robots | `/sitemap.xml`, `/robots.txt` | For search engines. |

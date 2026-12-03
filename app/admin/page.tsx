@@ -22,7 +22,7 @@ export default async function AdminPage() {
             + New post
           </Link>
           <Link href="/admin/about" className="btn">
-            Edit About page
+            <span className="wide-only">Edit&nbsp;</span>About<span className="wide-only">&nbsp;page</span>
           </Link>
           <form action={logout}>
             <button className="btn">Log out</button>
@@ -64,10 +64,10 @@ export default async function AdminPage() {
           <tbody>
             {posts.map((post) => (
               <tr key={post.id}>
-                <td>
+                <td className="cell-title">
                   <Link href={`/admin/edit/${post.id}`}>{post.title || <em className="untitled">(untitled)</em>}</Link>
                 </td>
-                <td>
+                <td className="cell-status">
                   <span className={`badge ${post.published ? "published" : "draft"}`}>
                     {post.published ? "Published" : "Draft"}
                   </span>
@@ -77,7 +77,7 @@ export default async function AdminPage() {
                     </span>
                   )}
                 </td>
-                <td>
+                <td className="cell-date">
                   {post.published && post.publishedAt ? (
                     formatDate(post.publishedAt)
                   ) : (

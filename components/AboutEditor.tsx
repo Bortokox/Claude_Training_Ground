@@ -68,23 +68,31 @@ export default function AboutEditor({ page }: { page: AboutPage }) {
 
       <div className="actions editor-actions">
         <button type="submit" className="btn primary" disabled={saving || uploads.uploading}>
-          {saving ? "Saving…" : uploads.uploading ? "Waiting for uploads…" : "Save About page"}
+          {saving ? "Saving…" : uploads.uploading ? "Waiting for uploads…" : <>Save<span className="wide-only">&nbsp;About page</span></>}
         </button>
         <Link href="/about" className="btn" target="_blank">
           View page
         </Link>
-        <Link href="/admin" className="btn">
+        <Link href="/admin" className="btn wide-only">
           Back to posts
         </Link>
         <span className={`autosave-status ${dirty ? "dirty" : state.savedAt ? "saved" : ""}`} role="status" aria-live="polite">
           <span className="dot" aria-hidden="true" />
-          {dirty
-            ? "Unsaved changes"
-            : state.savedAt
-              ? `Saved at ${new Date(state.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-              : page.updatedAt
-                ? `Last saved ${new Date(page.updatedAt).toLocaleString()}`
-                : "Showing the default text. Save to make it yours"}
+          {dirty ? (
+            "Unsaved changes"
+          ) : state.savedAt ? (
+            `Saved at ${new Date(state.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+          ) : page.updatedAt ? (
+            <>
+              <span className="long">Last saved {new Date(page.updatedAt).toLocaleString()}</span>
+              <span className="short">Saved {new Date(page.updatedAt).toLocaleDateString()}</span>
+            </>
+          ) : (
+            <>
+              <span className="long">Showing the default text. Save to make it yours</span>
+              <span className="short">Default text</span>
+            </>
+          )}
         </span>
         <SaveShortcutHint action="saves" />
       </div>
