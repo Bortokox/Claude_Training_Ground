@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
-import { parseTags } from "@/lib/format";
+import { normalizeNewlines, parseTags } from "@/lib/format";
+import { saveAboutPage } from "@/lib/about";
 import {
   createPost,
   deletePost as removePost,
@@ -29,7 +30,7 @@ export async function logout() {
 
 function readPost(formData: FormData): PostInput | string {
   const title = String(formData.get("title") ?? "").trim();
-  const content = String(formData.get("content") ?? "");
+  const content = normalizeNewlines(String(formData.get("content") ?? ""));
   const coverImage = String(formData.get("coverImage") ?? "").trim();
   if (!title) return "Title is required.";
   if (coverImage && !coverImage.startsWith("/uploads/")) return "Invalid cover image.";
@@ -69,4 +70,17 @@ export async function discardPendingChanges(id: string) {
   await requireAdmin();
   await discardPending(id);
   revalidatePath("/admin", "layout");
+}
+
+export type AboutFormState = { error?: string; savedAt?: string };
+
+export async function saveAbout(_prev: AboutFormState, formData: FormData): Promise<AboutFormState> {
+  await requireAdmin();
+  const title = String(formData.get("title") ?? "").trim().slice(0, 200);
+  const photo = String(formData.get("photo") ?? "").trim();
+  if (!title) return { error: "Title is required." };
+  if (photo && !photo.startsWith("/uploads/")) return { error: "Invalid photo." };
+  const saved = await saveAboutPage({ title, photo: photo || null, content: normalizeNewlines(String(formData.get("content") ?? "")) });
+  revalidatePath("/about");
+  return { savedAt: saved.updatedAt! };
 }

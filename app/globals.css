@@ -495,3 +495,14 @@ html { scroll-behavior: smooth; }
 .post-address { font-weight: 400; }
 .post-address code { font-size: 0.85em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
 .muted { color: var(--muted); }
+
+/* ---------- About page ---------- */
+.about-header { display: flex; align-items: center; gap: 24px; margin: 8px 0 24px; }
+.about-header h1 { margin: 0; }
+.about-photo { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px var(--accent-soft); }
+.admin-hint { margin: 0 0 8px; font-size: 0.9rem; }
+.cover-preview.round img { width: 120px; height: 120px; max-height: none; border-radius: 50%; object-fit: cover; }
+@media (max-width: 640px) {
+  .about-header { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .about-photo { width: 96px; height: 96px; }
+}

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { isAdmin } from "@/lib/auth";
-import { parseTags } from "@/lib/format";
+import { normalizeNewlines, parseTags } from "@/lib/format";
 import { autosavePost } from "@/lib/posts";
 
 const MAX_CONTENT_CHARS = 1_000_000;
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   const str = (key: string) => (typeof body[key] === "string" ? (body[key] as string) : "");
   const id = str("id") || null;
   const coverImage = str("coverImage").trim();
-  const content = str("content");
+  const content = normalizeNewlines(str("content"));
 
   if (id && !ID_RE.test(id)) return NextResponse.json({ error: "Invalid post id" }, { status: 400 });
   if (coverImage && !coverImage.startsWith("/uploads/")) {

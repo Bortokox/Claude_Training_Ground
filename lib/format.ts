@@ -47,3 +47,6 @@ export function parseTags(input: string) {
     })
     .slice(0, 10);
 }
+
+/** Browsers submit text-box line breaks as "\r\n"; store plain "\n" everywhere. */
+export const normalizeNewlines = (text: string) => text.replace(/\r\n?/g, "\n");

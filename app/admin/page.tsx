@@ -21,6 +21,9 @@ export default async function AdminPage() {
           <Link href="/admin/new" className="btn primary">
             + New post
           </Link>
+          <Link href="/admin/about" className="btn">
+            Edit About page
+          </Link>
           <form action={logout}>
             <button className="btn">Log out</button>
           </form>

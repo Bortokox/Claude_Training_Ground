@@ -118,6 +118,18 @@ Shows every post, newest first, with:
 - **Edit** and **Delete** (asks for confirmation).
 - Drafts without a title show as *(untitled)*.
 
+### Editing the About page
+
+The **About** link in the navigation bar opens `/about`, a page about you and the blog. Until you edit it, it shows a short default text.
+
+To edit it, click **Edit About page** on the posts list, or the **✏️ Edit this page** link that appears on `/about` while you're logged in. You can set:
+
+- **Title:** e.g. "Hi, I'm Bartek".
+- **Photo (optional):** a picture of you or a logo, shown in a circle next to the title. Drag it onto the box or click to choose.
+- **Text:** in [Markdown](#writing-posts-in-markdown), with the same photo tools as posts (drag & drop, paste, **📷 Insert photo**) and a **Preview** tab.
+
+Click **Save About page** to publish your changes; there's no draft step and no autosave for this page. The status next to the buttons shows *Unsaved changes* until you save, and the browser warns you if you try to leave with unsaved changes. **View page** opens `/about` in a new tab.
+
 ### Writing a post
 
 Click **+ New post** and fill in:
@@ -232,6 +244,7 @@ Notes:
 
 | Page | Address | What's on it |
 | --- | --- | --- |
+| About | `/about` | The page about you and the blog, edited in the admin panel. |
 | Home | `/` | Introduction, a bar of all tags (with post counts), and cards for every published post: cover photo, date, reading time, title, description and tags. |
 | Post | `/posts/<slug>` | The full post with cover photo, date, reading time, tags, a table of contents, a reading progress bar and related posts. |
 | Tag | `/tags/<tag>` | All posts with that tag. Click any `#tag` to get there. |
@@ -241,7 +254,7 @@ Notes:
 
 ### Features in detail
 
-- **Navigation bar:** a dark tech-style bar with a circuit-board pattern and light pulses moving along the traces. It stays at the top while scrolling. The pulses are switched off for visitors whose system asks for reduced motion.
+- **Navigation bar:** the BarTech logo (links to the home page), **About**, search and the dark-mode button. It's a dark tech-style bar with a circuit-board pattern and light pulses moving along the traces. It stays at the top while scrolling. The pulses are switched off for visitors whose system asks for reduced motion.
 - **Dark mode:** follows the visitor's system setting by default. The sun/moon button in the header switches it, and the choice is remembered in that browser.
 - **Post dates:** posts show, and are sorted by, the date they were **first published**, not when you started writing them. So a post drafted on Monday and published on Friday shows Friday. Unpublishing and republishing keeps the original publish date.
 - **Reading time:** estimated at 220 words per minute; code blocks aren't counted.
@@ -262,7 +275,7 @@ Notes:
 - **Optimized images:** photos are delivered in the right size for each screen, in modern formats (AVIF/WebP), and only load when they're about to scroll into view.
 - **Link previews:** when a post is shared on Facebook, X, LinkedIn, Discord, Slack and similar, the preview shows the title, description and cover photo. This needs a correct `SITE_URL` once the site is live.
 - **RSS feed:** the 20 latest posts in full, photos included, with tags as categories. The footer has an **RSS feed** link, and feed readers and browser extensions find the feed automatically.
-- **Sitemap and robots.txt:** list the home page, every published post (with cover image) and every tag page, so search engines index the blog. The admin panel is deliberately **not** listed: naming it there would reveal it.
+- **Sitemap and robots.txt:** list the home page, the About page, every published post (with cover image) and every tag page, so search engines index the blog. The admin panel is deliberately **not** listed: naming it there would reveal it.
 
 ---
 
@@ -276,8 +289,10 @@ Everything lives in the `data` folder (or `DATA_DIR`). This folder is git-ignore
 data/
 ├── posts/
 │   └── 7b5b91c5-7efb-44a2-8d31-9b92899a69f9.json   ← one file per post
-└── uploads/
-    └── 3f2a…-2400x1350.jpg                         ← uploaded photos
+├── uploads/
+│   └── 3f2a…-2400x1350.jpg                         ← uploaded photos
+└── pages/
+    └── about.json                                  ← the About page (created when first saved)
 ```
 
 A post file looks like this:
@@ -441,12 +456,13 @@ app/                         Pages and server routes (Next.js App Router)
 ├── posts/[slug]/page.tsx    Post page (table of contents, progress bar, related posts)
 ├── tags/[tag]/page.tsx      Tag page
 ├── search/page.tsx          Search page
+├── about/page.tsx           About page
 ├── feed.xml/route.ts        RSS feed
 ├── sitemap.ts, robots.ts    Sitemap and robots.txt
 ├── uploads/[name]/route.ts  Serves uploaded photos
 ├── api/upload/route.ts      Photo upload (admin only)
 ├── api/autosave/route.ts    Autosave (admin only)
-└── admin/                   Admin panel: list, new, edit, login, server actions
+└── admin/                   Admin panel: list, new, edit, about, login, server actions
 components/                  React components (editor, cards, table of contents, …)
 lib/                         Logic: posts storage, auth, search, Markdown helpers, settings
 public/images/circuit.svg    Circuit-board pattern used in the navigation bar

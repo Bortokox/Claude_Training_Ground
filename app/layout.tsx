@@ -35,7 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               Bar<span>Tech</span>
             </Link>
             <nav>
-              <Link href="/">Blog</Link>
+              <Link href="/about">About</Link>
               {(await isAdmin()) && <Link href="/admin">Admin</Link>}
               <SearchShortcut />
               <ThemeToggle />

@@ -1,0 +1,122 @@
+"use client";
+
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
+import Markdown from "./Markdown";
+import { ACCEPT_IMAGES } from "@/lib/uploads";
+import { altText, dropHandlers, imageFiles, uploadImage, type Uploads } from "./imageUpload";
+
+let uploadCounter = 0;
+
+/**
+ * Markdown text box with Write/Preview tabs and photo uploads: Insert photo
+ * button, drag & drop and paste, all inserting at the cursor.
+ */
+export default function MarkdownField({
+  name,
+  label = "Content (Markdown)",
+  value,
+  setValue,
+  uploads,
+  placeholder,
+  rows = 20,
+}: {
+  name: string;
+  label?: string;
+  value: string;
+  setValue: Dispatch<SetStateAction<string>>;
+  uploads: Uploads;
+  placeholder?: string;
+  rows?: number;
+}) {
+  const [tab, setTab] = useState<"write" | "preview">("write");
+  const [dragging, setDragging] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  /**
+   * Uploads photos at the cursor. A placeholder appears right away and is
+   * swapped for the real image once the upload finishes.
+   */
+  function insertPhotos(files: FileList | File[] | null | undefined) {
+    const list = imageFiles(files);
+    if (list.length === 0) return;
+    uploads.setError("");
+    setTab("write");
+
+    const el = textareaRef.current;
+    const placeholders = list.map((file) => `![Uploading ${altText(file)} #${++uploadCounter}…]()`);
+    const insert = "\n" + placeholders.join("\n\n") + "\n";
+    setValue((prev) => {
+      const start = Math.min(el?.selectionStart ?? prev.length, prev.length);
+      const end = Math.min(el?.selectionEnd ?? prev.length, prev.length);
+      requestAnimationFrame(() => el?.setSelectionRange(start + insert.length, start + insert.length));
+      return prev.slice(0, start) + insert + prev.slice(end);
+    });
+
+    list.forEach(async (file, i) => {
+      try {
+        const url = await uploads.track(uploadImage(file));
+        setValue((prev) => prev.replace(placeholders[i], `![${altText(file)}](${url})`));
+      } catch (err) {
+        setValue((prev) => prev.replace(placeholders[i] + "\n", "").replace(placeholders[i], ""));
+        uploads.setError(`${file.name}: ${(err as Error).message}`);
+      }
+    });
+  }
+
+  return (
+    <div className="field">
+      <div className="editor-toolbar">
+        <span>{label}</span>
+        <div className="tabs">
+          <button type="button" className={tab === "write" ? "active" : ""} onClick={() => setTab("write")}>
+            Write
+          </button>
+          <button type="button" className={tab === "preview" ? "active" : ""} onClick={() => setTab("preview")}>
+            Preview
+          </button>
+          <button type="button" className="btn" onClick={() => fileInputRef.current?.click()}>
+            {uploads.uploading ? "Uploading…" : "📷 Insert photo"}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            hidden
+            multiple
+            accept={ACCEPT_IMAGES}
+            onChange={(e) => {
+              insertPhotos(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </div>
+      </div>
+      <textarea
+        ref={textareaRef}
+        name={name}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onPaste={(e) => {
+          const files = imageFiles(e.clipboardData.files);
+          if (files.length) {
+            e.preventDefault();
+            insertPhotos(files);
+          }
+        }}
+        {...dropHandlers(setDragging, insertPhotos)}
+        className={dragging ? "dragging" : ""}
+        rows={rows}
+        placeholder={placeholder}
+        hidden={tab !== "write"}
+      />
+      {tab === "write" && (
+        <small className="hint">
+          Tip: drag &amp; drop or paste photos into the text. Use ```js (or ts, python, bash…) for highlighted code.
+        </small>
+      )}
+      {tab === "preview" && (
+        <div className="preview">{value.trim() ? <Markdown>{value}</Markdown> : <em>Nothing to preview.</em>}</div>
+      )}
+    </div>
+  );
+}

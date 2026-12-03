@@ -9,3 +9,5 @@ export const UPLOADS_DIR = path.join(/* turbopackIgnore: true */ DATA_DIR, "uplo
 
 export const uploadPath = (name: string) => path.join(/* turbopackIgnore: true */ UPLOADS_DIR, name);
 export const postPath = (file: string) => path.join(/* turbopackIgnore: true */ POSTS_DIR, file);
+export const PAGES_DIR = path.join(/* turbopackIgnore: true */ DATA_DIR, "pages");
+export const pagePath = (file: string) => path.join(/* turbopackIgnore: true */ PAGES_DIR, file);
