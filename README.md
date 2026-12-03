@@ -24,6 +24,8 @@ For production: `npm run build && npm start`.
 - `sitemap.xml` (home, posts with cover images, tag pages) and `robots.txt` for search engines
 - Related posts under each post (posts sharing tags; otherwise the latest posts)
 - Post pages rendered from Markdown (GitHub-flavored: tables, task lists, code blocks)
+- Reading progress bar along the navigation bar on post pages
+- Table of contents built from a post's `##`/`###` headings (2 or more): a sticky sidebar that highlights the section you're reading on wide screens, a collapsible "On this page" box on narrow ones. Every heading also gets a `#` link to share that section
 - Syntax-highlighted code blocks with a **Copy** button (write ```` ```ts ````, ```` ```python ````, ...)
 - Dark mode: follows your system setting, with a toggle in the header that remembers your choice
 - Link previews (Open Graph / Twitter cards) with title, description and cover photo when posts are shared

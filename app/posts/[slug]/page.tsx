@@ -5,6 +5,9 @@ import Markdown from "@/components/Markdown";
 import BlogImage from "@/components/BlogImage";
 import TagList from "@/components/TagList";
 import PostCard from "@/components/PostCard";
+import ReadingProgress from "@/components/ReadingProgress";
+import TableOfContents from "@/components/TableOfContents";
+import { extractHeadings } from "@/lib/toc";
 import { getPostBySlug, getRelatedPosts } from "@/lib/posts";
 import { isAdmin } from "@/lib/auth";
 import { formatDate, readingTime } from "@/lib/format";
@@ -52,24 +55,35 @@ export default async function PostPage({ params }: Props) {
   const post = await load((await params).slug);
   if (!post) notFound();
   const related = await getRelatedPosts(post);
+  const headings = extractHeadings(post.content);
+  const showToc = headings.length >= 2;
 
   return (
     <>
-      <article className="post">
-        <Link href="/" className="back">
-          ← All posts
-        </Link>
-        {!post.published && <p className="badge draft">Draft — only you can see this</p>}
-        <h1>{post.title}</h1>
-        <p className="meta">
-          <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time> · {readingTime(post.content)}
-        </p>
-        <TagList tags={post.tags} />
-        {post.coverImage && (
-          <BlogImage src={post.coverImage} alt="" className="post-cover" preload sizes="(max-width: 760px) 100vw, 720px" />
+      <ReadingProgress targetId="article" />
+      <div className={`post-layout ${showToc ? "has-toc" : ""}`}>
+        <article className="post" id="article">
+          <Link href="/" className="back">
+            ← All posts
+          </Link>
+          {!post.published && <p className="badge draft">Draft — only you can see this</p>}
+          <h1>{post.title}</h1>
+          <p className="meta">
+            <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time> · {readingTime(post.content)}
+          </p>
+          <TagList tags={post.tags} />
+          {post.coverImage && (
+            <BlogImage src={post.coverImage} alt="" className="post-cover" preload sizes="(max-width: 760px) 100vw, 720px" />
+          )}
+          {showToc && <TableOfContents headings={headings} variant="inline" />}
+          <Markdown>{post.content}</Markdown>
+        </article>
+        {showToc && (
+          <aside className="post-aside">
+            <TableOfContents headings={headings} variant="sidebar" />
+          </aside>
         )}
-        <Markdown>{post.content}</Markdown>
-      </article>
+      </div>
 
       {related.posts.length > 0 && (
         <section className="related" aria-labelledby="related-heading">
