@@ -8,6 +8,7 @@ import PostCard from "@/components/PostCard";
 import { getPostBySlug, getRelatedPosts } from "@/lib/posts";
 import { isAdmin } from "@/lib/auth";
 import { formatDate, readingTime } from "@/lib/format";
+import { FEED_ALTERNATE } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: post.title,
     description: post.excerpt || undefined,
-    alternates: { canonical: `/posts/${post.slug}` },
+    alternates: { canonical: `/posts/${post.slug}`, types: FEED_ALTERNATE },
     openGraph: {
       type: "article",
       title: post.title,

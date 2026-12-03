@@ -20,6 +20,8 @@ For production: `npm run build && npm start`.
 - Home page with post cards (cover photo, date, reading time, tags) and a tag bar
 - Tag pages (`/tags/<tag>`) listing every post with that tag
 - Search (`/search`): results update as you type, matching words are highlighted, ignores accents, and searches titles, tags, descriptions, text and code. Press `/` anywhere to jump to it
+- RSS feed at `/feed.xml` with the 20 latest posts in full (photos included), linked in the footer and auto-discovered by feed readers
+- `sitemap.xml` (home, posts with cover images, tag pages) and `robots.txt` for search engines
 - Related posts under each post (posts sharing tags; otherwise the latest posts)
 - Post pages rendered from Markdown (GitHub-flavored: tables, task lists, code blocks)
 - Syntax-highlighted code blocks with a **Copy** button (write ```` ```ts ````, ```` ```python ````, ...)
@@ -55,6 +57,8 @@ Change the storage location with `DATA_DIR`. The `data/` folder is git-ignored; 
 
 Uploads accept JPG, PNG, GIF, WebP and AVIF up to 10 MB.
 
-Set `SITE_URL` to your blog's public address in production so shared links show the right preview image.
+Set `SITE_URL` to your blog's public address in production (e.g. `https://bartech.example.com`). It's used for link previews, the RSS feed and the sitemap; without it, the address of the incoming request is used.
+
+After going live, submit `https://<your-site>/sitemap.xml` in [Google Search Console](https://search.google.com/search-console) and Bing Webmaster Tools.
 
 > Note: because content is written to local disk, host BarTech somewhere with a persistent filesystem (your own machine, a VPS, Docker with a volume). Serverless hosts like Vercel do not keep written files.
