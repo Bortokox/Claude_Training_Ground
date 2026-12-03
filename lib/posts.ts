@@ -17,6 +17,12 @@ export type Post = {
   createdAt: string;
   updatedAt: string;
   /**
+   * When the post was first published (null if never). Once set, the post's
+   * address (slug) is locked so shared links keep working, even if the title
+   * changes or the post is unpublished and published again.
+   */
+  publishedAt: string | null;
+  /**
    * Autosaved edits to a published post that aren't live yet. Readers keep
    * seeing the fields above until the admin clicks Save (or discards these).
    */
@@ -40,7 +46,13 @@ const ID_RE = /^[a-f0-9-]{36}$/;
 
 // Fill in fields added after a post was first saved.
 function normalize(raw: Post): Post {
-  return { ...raw, tags: Array.isArray(raw.tags) ? raw.tags : [], pendingChanges: raw.pendingChanges ?? null };
+  return {
+    ...raw,
+    tags: Array.isArray(raw.tags) ? raw.tags : [],
+    pendingChanges: raw.pendingChanges ?? null,
+    // Posts saved before publishedAt existed: if they're live, links may be out there.
+    publishedAt: raw.publishedAt ?? (raw.published ? raw.createdAt : null),
+  };
 }
 
 function fileFor(id: string) {
@@ -130,6 +142,15 @@ export async function getRelatedPosts(post: Post, limit = 3) {
     : { posts: others.slice(0, limit), byTags: false };
 }
 
+/**
+ * The slug a post should have after a save: fixed once the post has ever been
+ * published, otherwise following the (possibly new) title.
+ */
+async function slugFor(existing: Post, newTitle: string) {
+  if (existing.publishedAt || existing.title === newTitle) return existing.slug;
+  return uniqueSlug(newTitle, existing.id);
+}
+
 async function uniqueSlug(title: string, excludeId?: string) {
   const base = slugify(title || "untitled");
   const taken = new Set((await getAllPosts()).filter((p) => p.id !== excludeId).map((p) => p.slug));
@@ -154,6 +175,7 @@ export async function createPost(input: PostInput) {
     ...input,
     createdAt: now,
     updatedAt: now,
+    publishedAt: input.published ? now : null,
     pendingChanges: null,
   };
   await write(post);
@@ -163,9 +185,16 @@ export async function createPost(input: PostInput) {
 export async function updatePost(id: string, input: PostInput) {
   const existing = await getPostById(id);
   if (!existing) throw new Error("Post not found");
-  const slug = existing.title === input.title ? existing.slug : await uniqueSlug(input.title, id);
+  const now = new Date().toISOString();
   // Saving applies everything, so any autosaved pending changes are now live.
-  const post: Post = { ...existing, ...input, slug, updatedAt: new Date().toISOString(), pendingChanges: null };
+  const post: Post = {
+    ...existing,
+    ...input,
+    slug: await slugFor(existing, input.title),
+    updatedAt: now,
+    publishedAt: existing.publishedAt ?? (input.published ? now : null),
+    pendingChanges: null,
+  };
   await write(post);
   return post;
 }
@@ -200,7 +229,7 @@ export async function autosavePost(id: string | null, content: PostContent) {
     return { post, mode: "pending" as const, savedAt: now };
   }
 
-  const slug = existing.title === content.title ? existing.slug : await uniqueSlug(content.title, id);
+  const slug = await slugFor(existing, content.title);
   const post: Post = { ...existing, ...content, slug, updatedAt: now, pendingChanges: null };
   await write(post);
   return { post, mode: "draft" as const, savedAt: now };

@@ -123,13 +123,13 @@ Click **+ New post** and fill in:
 
 | Field | Notes |
 | --- | --- |
-| **Title** | Required to publish. It also sets the post's address: "My First Post" becomes `/posts/my-first-post`. |
+| **Title** | Required to publish. It also sets the post's address: "My First Post" becomes `/posts/my-first-post`. The address is shown under the field. |
 | **Short description** | Optional. Shown on post cards, in search results, in the RSS feed and in link previews. |
 | **Tags** | Optional, comma separated, e.g. `React, Next.js, Tutorial`. Up to 10 tags; duplicates are removed (`react` and `React` count as one). |
 | **Cover photo** | Optional. Drag a photo onto the box or click it to choose a file. **Remove** takes it off again. |
 | **Content** | The post itself, in [Markdown](#writing-posts-in-markdown). Use the **Write** / **Preview** tabs to see how it will look. |
 
-> **Changing a title changes the post's address.** If a post is already published and shared, changing its title breaks old links to it.
+> **Post addresses are fixed once published.** While a post is a draft, its address follows the title. From the moment it's first published, the address never changes: you can rename the post freely, or unpublish and republish it, and links people have shared keep working. Under the Title field the editor shows the current address and whether it's still following the title or already fixed.
 
 ### Adding photos to a post
 
@@ -292,11 +292,13 @@ A post file looks like this:
   "published": true,
   "createdAt": "2026-12-03T08:14:00.000Z",
   "updatedAt": "2026-12-03T08:20:00.000Z",
+  "publishedAt": "2026-12-03T08:20:00.000Z",
   "pendingChanges": null
 }
 ```
 
-- `slug` is the post's address (`/posts/my-first-post`), made from the title.
+- `slug` is the post's address (`/posts/my-first-post`), made from the title. It follows the title while the post is a draft and is locked once `publishedAt` is set.
+- `publishedAt` is when the post was first published (`null` if never). Posts saved before this field existed are treated as published at their `createdAt` if they're live.
 - `pendingChanges` holds autosaved edits to a published post that aren't live yet (or `null`).
 - Photo file names are random and include the image size (`-2400x1350`), so pages can reserve the right space before the image loads and nothing jumps around.
 - Files are written atomically (to a temporary file, then renamed), so a crash mid-save can't leave a half-written post.
@@ -422,7 +424,7 @@ The login cookie is only sent over HTTPS in production, so use HTTPS.
 | **Port 3000 is already in use** | Another server is still running: close it, or use another port (`$env:PORT=3001; npm run dev` in PowerShell, `PORT=3001 npm run dev` on macOS/Linux). |
 | **Photo upload fails** | Check the file is JPG, PNG, GIF, WebP or AVIF and under 10 MB. HEIC photos from iPhones aren't supported: export them as JPG first. |
 | **Link previews show the wrong address** | Set `SITE_URL` to your public address and restart. |
-| **A post's old link stopped working** | Its title was changed, which changes its address. Changing the title back restores the old address. |
+| **A post's old link stopped working** | Published posts keep their address, so this only happens to posts renamed before that rule existed. Changing the title back (while it's a draft) restores the old address. |
 | **Errors after updating** | Run `npm install`, delete the `.next` folder, and restart. |
 
 ---

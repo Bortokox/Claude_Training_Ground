@@ -41,12 +41,15 @@ export function useAutosave({
   formRef,
   initialId,
   initialMode,
+  initialSlug,
 }: {
   formRef: RefObject<HTMLFormElement | null>;
   initialId: string;
   initialMode: AutosaveMode;
+  initialSlug: string;
 }) {
   const [postId, setPostId] = useState(initialId);
+  const [slug, setSlug] = useState(initialSlug);
   const [status, setStatus] = useState<AutosaveStatus>("idle");
   const [mode, setMode] = useState<AutosaveMode>(initialMode);
   const [savedAt, setSavedAt] = useState<string | null>(null);
@@ -125,6 +128,7 @@ export function useAutosave({
         window.history.replaceState(null, "", `/admin/edit/${data.id}`);
       }
       setMode(data.mode);
+      if (data.slug) setSlug(data.slug);
       setSavedAt(data.savedAt);
       setError("");
       setStatus("saved");
@@ -192,5 +196,5 @@ export function useAutosave({
     stopped.current = false;
   }, []);
 
-  return { postId, status, mode, savedAt, error, schedule, save, stop, resume };
+  return { postId, slug, status, mode, savedAt, error, schedule, save, stop, resume };
 }

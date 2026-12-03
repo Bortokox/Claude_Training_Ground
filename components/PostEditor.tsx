@@ -55,7 +55,10 @@ export default function PostEditor({ post }: { post?: Post }) {
     formRef,
     initialId: post?.id ?? "",
     initialMode: post?.published ? "pending" : "draft",
+    initialSlug: post?.slug ?? "",
   });
+  // Once a post has been published its address is fixed (see lib/posts.ts).
+  const addressLocked = Boolean(post?.publishedAt);
   const [discarding, startDiscard] = useTransition();
   const isPublished = post?.published ?? false;
   const { schedule, resume } = autosave;
@@ -183,6 +186,25 @@ export default function PostEditor({ post }: { post?: Post }) {
       <label>
         Title
         <input name="title" defaultValue={initial?.title} required placeholder="My awesome post" />
+        <small className="post-address">
+          {autosave.slug ? (
+            <>
+              Address:{" "}
+              {addressLocked ? (
+                <a href={`/posts/${autosave.slug}`} target="_blank" rel="noreferrer">
+                  /posts/{autosave.slug}
+                </a>
+              ) : (
+                <code>/posts/{autosave.slug}</code>
+              )}{" "}
+              {addressLocked
+                ? "· fixed, because this post has been published (changing the title won't break links)"
+                : "· follows the title until you publish, then stays fixed"}
+            </>
+          ) : (
+            "Address: made from the title when the draft is first saved, then fixed once published"
+          )}
+        </small>
       </label>
 
       <label>

@@ -492,3 +492,5 @@ html { scroll-behavior: smooth; }
 .notice p { margin: 0; flex: 1 1 320px; }
 .badge.pending { background: #e0ecff; color: #1d4ed8; margin-left: 6px; }
 .untitled { color: var(--muted); }
+.post-address { font-weight: 400; }
+.post-address code { font-size: 0.85em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
