@@ -2,7 +2,8 @@ import "server-only";
 import { promises as fs } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { POSTS_DIR, postPath } from "./storage";
-import { slugify } from "./format";
+import { plainText, slugify } from "./format";
+import { parseQuery, score } from "./search";
 
 export type Post = {
   id: string;
@@ -86,6 +87,38 @@ export async function getAllTags() {
     }
   }
   return [...tags.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+/** Published posts matching a search query, best match first. */
+export async function searchPosts(query: string) {
+  const terms = parseQuery(query);
+  if (terms.length === 0) return { terms, results: [] };
+  const results = (await getPublishedPosts())
+    .map((post) => {
+      const text = plainText(post.content);
+      return { post, text, score: score({ ...post, text }, terms) };
+    })
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score || b.post.createdAt.localeCompare(a.post.createdAt));
+  return { terms, results };
+}
+
+/**
+ * Up to `limit` other published posts that share tags with `post`, most shared
+ * tags first, then newest. If none share a tag, the latest posts instead
+ * (byTags = false), so readers always have somewhere to go next.
+ */
+export async function getRelatedPosts(post: Post, limit = 3) {
+  const mine = new Set(post.tags.map(slugify));
+  const others = (await getPublishedPosts()).filter((p) => p.id !== post.id);
+  const related = others
+    .map((p) => ({ post: p, shared: p.tags.filter((t) => mine.has(slugify(t))).length }))
+    .filter((r) => r.shared > 0)
+    .sort((a, b) => b.shared - a.shared || b.post.createdAt.localeCompare(a.post.createdAt))
+    .map((r) => r.post);
+  return related.length > 0
+    ? { posts: related.slice(0, limit), byTags: true }
+    : { posts: others.slice(0, limit), byTags: false };
 }
 
 async function uniqueSlug(title: string, excludeId?: string) {

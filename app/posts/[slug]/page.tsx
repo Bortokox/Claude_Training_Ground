@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import Markdown from "@/components/Markdown";
 import BlogImage from "@/components/BlogImage";
 import TagList from "@/components/TagList";
-import { getPostBySlug } from "@/lib/posts";
+import PostCard from "@/components/PostCard";
+import { getPostBySlug, getRelatedPosts } from "@/lib/posts";
 import { isAdmin } from "@/lib/auth";
 import { formatDate, readingTime } from "@/lib/format";
 
@@ -49,22 +50,36 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PostPage({ params }: Props) {
   const post = await load((await params).slug);
   if (!post) notFound();
+  const related = await getRelatedPosts(post);
 
   return (
-    <article className="post">
-      <Link href="/" className="back">
-        ← All posts
-      </Link>
-      {!post.published && <p className="badge draft">Draft — only you can see this</p>}
-      <h1>{post.title}</h1>
-      <p className="meta">
-        <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time> · {readingTime(post.content)}
-      </p>
-      <TagList tags={post.tags} />
-      {post.coverImage && (
-        <BlogImage src={post.coverImage} alt="" className="post-cover" preload sizes="(max-width: 760px) 100vw, 720px" />
+    <>
+      <article className="post">
+        <Link href="/" className="back">
+          ← All posts
+        </Link>
+        {!post.published && <p className="badge draft">Draft — only you can see this</p>}
+        <h1>{post.title}</h1>
+        <p className="meta">
+          <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time> · {readingTime(post.content)}
+        </p>
+        <TagList tags={post.tags} />
+        {post.coverImage && (
+          <BlogImage src={post.coverImage} alt="" className="post-cover" preload sizes="(max-width: 760px) 100vw, 720px" />
+        )}
+        <Markdown>{post.content}</Markdown>
+      </article>
+
+      {related.posts.length > 0 && (
+        <section className="related" aria-labelledby="related-heading">
+          <h2 id="related-heading">{related.byTags ? "Related posts" : "More from BarTech"}</h2>
+          <div className="post-grid">
+            {related.posts.map((p) => (
+              <PostCard key={p.id} post={p} />
+            ))}
+          </div>
+        </section>
       )}
-      <Markdown>{post.content}</Markdown>
-    </article>
+    </>
   );
 }

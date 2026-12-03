@@ -19,6 +19,8 @@ For production: `npm run build && npm start`.
 
 - Home page with post cards (cover photo, date, reading time, tags) and a tag bar
 - Tag pages (`/tags/<tag>`) listing every post with that tag
+- Search (`/search`): results update as you type, matching words are highlighted, ignores accents, and searches titles, tags, descriptions, text and code. Press `/` anywhere to jump to it
+- Related posts under each post (posts sharing tags; otherwise the latest posts)
 - Post pages rendered from Markdown (GitHub-flavored: tables, task lists, code blocks)
 - Syntax-highlighted code blocks with a **Copy** button (write ```` ```ts ````, ```` ```python ````, ...)
 - Dark mode: follows your system setting, with a toggle in the header that remembers your choice

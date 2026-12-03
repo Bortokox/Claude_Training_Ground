@@ -16,12 +16,20 @@ export function slugify(text: string) {
 
 const WORDS_PER_MINUTE = 220;
 
-export function readingTime(markdown: string) {
-  const text = markdown
-    .replace(/```[\s\S]*?```/g, " ") // code blocks are skimmed, not read
+/** Readable text of a Markdown document (images dropped, link text kept). */
+export function plainText(markdown: string) {
+  return markdown
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ") // images
-    .replace(/[#>*_`~\-[\]()]/g, " ");
-  const words = text.split(/\s+/).filter(Boolean).length;
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1") // links -> their text
+    .replace(/^```.*$/gm, " ") // code fences (code itself is kept)
+    .replace(/[#>*_`~|]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function readingTime(markdown: string) {
+  // Code blocks are skimmed, not read.
+  const words = plainText(markdown.replace(/```[\s\S]*?```/g, " ")).split(" ").filter(Boolean).length;
   return `${Math.max(1, Math.round(words / WORDS_PER_MINUTE))} min read`;
 }
 

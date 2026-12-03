@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { isAdmin } from "@/lib/auth";
 import ThemeToggle from "@/components/ThemeToggle";
+import SearchShortcut from "@/components/SearchShortcut";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -31,6 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <nav>
               <Link href="/">Blog</Link>
               {(await isAdmin()) && <Link href="/admin">Admin</Link>}
+              <SearchShortcut />
               <ThemeToggle />
             </nav>
           </div>
