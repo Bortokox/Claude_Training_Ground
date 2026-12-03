@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Post } from "@/lib/posts";
+import { postDate, type Post } from "@/lib/posts";
 import { formatDate, readingTime } from "@/lib/format";
 import BlogImage from "./BlogImage";
 import TagList from "./TagList";
@@ -21,7 +21,7 @@ export default function PostCard({ post, preload }: { post: Post; preload?: bool
       </div>
       <div className="post-card-body">
         <p className="meta">
-          <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time> · {readingTime(post.content)}
+          <time dateTime={postDate(post)}>{formatDate(postDate(post))}</time> · {readingTime(post.content)}
         </p>
         <h2>
           {/* The ::after of this link stretches over the whole card. */}

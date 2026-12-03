@@ -8,7 +8,7 @@ import PostCard from "@/components/PostCard";
 import ReadingProgress from "@/components/ReadingProgress";
 import TableOfContents from "@/components/TableOfContents";
 import { extractHeadings } from "@/lib/toc";
-import { getPostBySlug, getRelatedPosts } from "@/lib/posts";
+import { getPostBySlug, getRelatedPosts, postDate } from "@/lib/posts";
 import { isAdmin } from "@/lib/auth";
 import { formatDate, readingTime } from "@/lib/format";
 import { FEED_ALTERNATE } from "@/lib/site";
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: post.title,
       description: post.excerpt || undefined,
       url: `/posts/${post.slug}`,
-      publishedTime: post.createdAt,
+      publishedTime: postDate(post),
       modifiedTime: post.updatedAt,
       tags: post.tags,
       images,
@@ -69,7 +69,7 @@ export default async function PostPage({ params }: Props) {
           {!post.published && <p className="badge draft">Draft — only you can see this</p>}
           <h1>{post.title}</h1>
           <p className="meta">
-            <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time> · {readingTime(post.content)}
+            <time dateTime={postDate(post)}>{formatDate(postDate(post))}</time> · {readingTime(post.content)}
           </p>
           <TagList tags={post.tags} />
           {post.coverImage && (

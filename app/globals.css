@@ -494,3 +494,4 @@ html { scroll-behavior: smooth; }
 .untitled { color: var(--muted); }
 .post-address { font-weight: 400; }
 .post-address code { font-size: 0.85em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+.muted { color: var(--muted); }

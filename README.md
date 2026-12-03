@@ -112,6 +112,7 @@ Go to `http://localhost:3000<ADMIN_LOGIN_PATH>`, enter `ADMIN_PASSWORD`, and you
 
 Shows every post, newest first, with:
 
+- **Published:** the date the post was first published, or *Not published* for drafts (hover to see when the draft was started).
 - **Status:** *Published* (green) or *Draft* (yellow). Posts with autosaved edits that aren't live yet also show **Unsaved edits** (blue).
 - **View:** opens the post as readers see it. Drafts can be viewed too, but only by you; they show a "Draft" label.
 - **Edit** and **Delete** (asks for confirmation).
@@ -242,6 +243,7 @@ Notes:
 
 - **Navigation bar:** a dark tech-style bar with a circuit-board pattern and light pulses moving along the traces. It stays at the top while scrolling. The pulses are switched off for visitors whose system asks for reduced motion.
 - **Dark mode:** follows the visitor's system setting by default. The sun/moon button in the header switches it, and the choice is remembered in that browser.
+- **Post dates:** posts show, and are sorted by, the date they were **first published**, not when you started writing them. So a post drafted on Monday and published on Friday shows Friday. Unpublishing and republishing keeps the original publish date.
 - **Reading time:** estimated at 220 words per minute; code blocks aren't counted.
 - **Reading progress bar:** a thin cyan-to-pink line along the bottom of the navigation bar fills as you read through the post.
 - **Table of contents:** built automatically from `##` and `###` headings, for posts with at least two.
@@ -298,7 +300,7 @@ A post file looks like this:
 ```
 
 - `slug` is the post's address (`/posts/my-first-post`), made from the title. It follows the title while the post is a draft and is locked once `publishedAt` is set.
-- `publishedAt` is when the post was first published (`null` if never). Posts saved before this field existed are treated as published at their `createdAt` if they're live.
+- `publishedAt` is when the post was first published (`null` if never). It's the date readers see, and what posts are sorted by; drafts that were never published fall back to `createdAt`. Posts saved before this field existed are treated as published at their `createdAt` if they're live.
 - `pendingChanges` holds autosaved edits to a published post that aren't live yet (or `null`).
 - Photo file names are random and include the image size (`-2400x1350`), so pages can reserve the right space before the image loads and nothing jumps around.
 - Files are written atomically (to a temporary file, then renamed), so a crash mid-save can't leave a half-written post.

@@ -60,6 +60,16 @@ function fileFor(id: string) {
   return postPath(`${id}.json`);
 }
 
+/**
+ * The date shown to readers and used for ordering: when the post was first
+ * published, or when it was started if it has never been published.
+ */
+export function postDate(post: Post) {
+  return post.publishedAt ?? post.createdAt;
+}
+
+const newestFirst = (a: Post, b: Post) => postDate(b).localeCompare(postDate(a));
+
 export async function getAllPosts(): Promise<Post[]> {
   let files: string[];
   try {
@@ -73,7 +83,7 @@ export async function getAllPosts(): Promise<Post[]> {
       .filter((f) => f.endsWith(".json"))
       .map(async (f) => normalize(JSON.parse(await fs.readFile(postPath(f), "utf8")))),
   );
-  return posts.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return posts.sort(newestFirst);
 }
 
 export async function getPublishedPosts() {
@@ -120,7 +130,7 @@ export async function searchPosts(query: string) {
       return { post, text, score: score({ ...post, text }, terms) };
     })
     .filter((r) => r.score > 0)
-    .sort((a, b) => b.score - a.score || b.post.createdAt.localeCompare(a.post.createdAt));
+    .sort((a, b) => b.score - a.score || newestFirst(a.post, b.post));
   return { terms, results };
 }
 
@@ -135,7 +145,7 @@ export async function getRelatedPosts(post: Post, limit = 3) {
   const related = others
     .map((p) => ({ post: p, shared: p.tags.filter((t) => mine.has(slugify(t))).length }))
     .filter((r) => r.shared > 0)
-    .sort((a, b) => b.shared - a.shared || b.post.createdAt.localeCompare(a.post.createdAt))
+    .sort((a, b) => b.shared - a.shared || newestFirst(a.post, b.post))
     .map((r) => r.post);
   return related.length > 0
     ? { posts: related.slice(0, limit), byTags: true }

@@ -1,4 +1,4 @@
-import { getPublishedPosts } from "@/lib/posts";
+import { getPublishedPosts, postDate } from "@/lib/posts";
 import { markdownToHtml } from "@/lib/markdown-html";
 import { SITE_DESCRIPTION, SITE_NAME, getSiteUrl } from "@/lib/site";
 
@@ -26,7 +26,7 @@ export async function GET() {
       <title>${escapeXml(post.title)}</title>
       <link>${escapeXml(url)}</link>
       <guid isPermaLink="true">${escapeXml(url)}</guid>
-      <pubDate>${new Date(post.createdAt).toUTCString()}</pubDate>
+      <pubDate>${new Date(postDate(post)).toUTCString()}</pubDate>
 ${post.excerpt ? `      <description>${escapeXml(post.excerpt)}</description>\n` : ""}${post.tags
         .map((t) => `      <category>${escapeXml(t)}</category>\n`)
         .join("")}      <content:encoded>${cdata(html)}</content:encoded>

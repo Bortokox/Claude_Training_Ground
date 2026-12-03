@@ -3,7 +3,7 @@ import Link from "next/link";
 import SearchBox from "@/components/SearchBox";
 import Highlight from "@/components/Highlight";
 import TagList from "@/components/TagList";
-import { getAllTags, searchPosts } from "@/lib/posts";
+import { getAllTags, postDate, searchPosts } from "@/lib/posts";
 import { formatDate, readingTime } from "@/lib/format";
 import { snippet } from "@/lib/search";
 
@@ -41,7 +41,7 @@ export default async function SearchPage({ searchParams }: Props) {
             {results.map(({ post, text }) => (
               <li key={post.id} className="search-result">
                 <p className="meta">
-                  <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time> · {readingTime(post.content)}
+                  <time dateTime={postDate(post)}>{formatDate(postDate(post))}</time> · {readingTime(post.content)}
                 </p>
                 <h2>
                   <Link href={`/posts/${post.slug}`}>

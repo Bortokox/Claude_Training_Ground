@@ -35,7 +35,7 @@ export default async function AdminPage() {
             <tr>
               <th>Title</th>
               <th>Status</th>
-              <th>Created</th>
+              <th>Published</th>
               <th />
             </tr>
           </thead>
@@ -55,7 +55,15 @@ export default async function AdminPage() {
                     </span>
                   )}
                 </td>
-                <td>{formatDate(post.createdAt)}</td>
+                <td>
+                  {post.published && post.publishedAt ? (
+                    formatDate(post.publishedAt)
+                  ) : (
+                    <span className="muted" title={`Started ${formatDate(post.createdAt)}`}>
+                      Not published
+                    </span>
+                  )}
+                </td>
                 <td className="row-actions">
                   <Link href={`/posts/${post.slug}`}>View</Link>
                   <Link href={`/admin/edit/${post.id}`}>Edit</Link>
