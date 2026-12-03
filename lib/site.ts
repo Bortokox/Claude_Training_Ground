@@ -1,8 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
 
-export const SITE_NAME = "BarTech";
-export const SITE_DESCRIPTION = "Notes, guides and stories about technology.";
 
 /**
  * The blog's public address, without a trailing slash. Uses SITE_URL when set,
@@ -21,4 +19,10 @@ export async function getSiteUrl() {
 /** RSS autodiscovery entry for `alternates.types`. Pages that set their own
  * `alternates` (e.g. a canonical URL) must include it too: Next.js replaces,
  * not merges, that field. */
-export const FEED_ALTERNATE = { "application/rss+xml": [{ url: "/feed.xml", title: SITE_NAME }] };
+export const feedAlternate = (siteName: string) => ({ "application/rss+xml": [{ url: "/feed.xml", title: siteName }] });
+
+/** "BarTech" -> ["Bar", "Tech"], so the logo can color the second word. */
+export function splitLogo(name: string): [string, string] {
+  const m = name.match(/^(.+?)([A-Z][^A-Z\s]*)$/) ?? name.match(/^(.+\s)(\S+)$/);
+  return m ? [m[1], m[2]] : [name, ""];
+}

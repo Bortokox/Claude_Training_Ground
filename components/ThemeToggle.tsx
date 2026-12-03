@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "./I18nProvider";
 
 type Theme = "light" | "dark";
 
@@ -11,6 +12,7 @@ function currentTheme(): Theme {
 }
 
 export default function ThemeToggle() {
+  const t = useT();
   const [theme, setTheme] = useState<Theme | null>(null);
   useEffect(() => setTheme(currentTheme()), []);
 
@@ -26,8 +28,8 @@ export default function ThemeToggle() {
       type="button"
       className="theme-toggle"
       onClick={toggle}
-      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      title={theme === "dark" ? "Light mode" : "Dark mode"}
+      aria-label={theme === "dark" ? t.switchToLight : t.switchToDark}
+      title={theme === "dark" ? t.lightMode : t.darkMode}
     >
       {/* Both icons render; CSS shows the right one so there's no flash before hydration. */}
       <svg className="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

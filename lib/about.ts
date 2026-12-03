@@ -1,6 +1,8 @@
 import "server-only";
 import { promises as fs } from "node:fs";
 import { PAGES_DIR, pagePath } from "./storage";
+import { getSettings } from "./settings";
+import type { Lang } from "./i18n";
 
 export type AboutPage = {
   title: string;
@@ -10,11 +12,30 @@ export type AboutPage = {
   updatedAt: string | null; // null until first saved
 };
 
-/** Shown until the About page is edited in the admin panel. */
-export const DEFAULT_ABOUT: AboutPage = {
-  title: "About BarTech",
-  photo: null,
-  content: `BarTech is a blog about technology: notes, guides and stories from building things with code.
+/** Shown until the About page is edited in the admin panel, in the blog's language. */
+export function defaultAbout(siteName: string, lang: Lang): AboutPage {
+  if (lang === "pl") {
+    return {
+      title: `O ${siteName}`,
+      photo: null,
+      content: `${siteName} to blog o technologii: notatki, poradniki i historie z tworzenia rzeczy w kodzie.
+
+## Co tu znajdziesz
+
+- Praktyczne poradniki
+- Notatki o narzędziach, frameworkach i sprzęcie
+- Historie z prawdziwych projektów
+
+## Kontakt
+
+Śledź nowe wpisy przez [kanał RSS](/feed.xml).`,
+      updatedAt: null,
+    };
+  }
+  return {
+    title: `About ${siteName}`,
+    photo: null,
+    content: `${siteName} is a blog about technology: notes, guides and stories from building things with code.
 
 ## What you'll find here
 
@@ -25,16 +46,19 @@ export const DEFAULT_ABOUT: AboutPage = {
 ## Get in touch
 
 Follow along with the [RSS feed](/feed.xml).`,
-  updatedAt: null,
-};
+    updatedAt: null,
+  };
+}
 
 const FILE = () => pagePath("about.json");
 
 export async function getAboutPage(): Promise<AboutPage> {
+  const { siteName, language } = await getSettings();
+  const fallback = defaultAbout(siteName, language);
   try {
-    return { ...DEFAULT_ABOUT, ...JSON.parse(await fs.readFile(FILE(), "utf8")) };
+    return { ...fallback, ...JSON.parse(await fs.readFile(FILE(), "utf8")) };
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return DEFAULT_ABOUT;
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return fallback;
     throw err;
   }
 }

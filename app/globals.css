@@ -594,3 +594,88 @@ html { scroll-behavior: smooth; }
   .pagination ol { display: none; }
   .pagination .page-count { display: block; }
 }
+
+/* ---------- Settings ---------- */
+.form fieldset.choice { border: none; padding: 0; margin: 0; }
+.form fieldset.choice legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+.choice-options { display: flex; gap: 20px; flex-wrap: wrap; margin: 6px 0; }
+.choice-options input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+/* ---------- Admin: filters, recycle bin ---------- */
+.admin-filters { display: flex; gap: 12px 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px; }
+.filter-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.filter-tabs a {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px;
+  color: var(--muted); font-weight: 500;
+}
+.filter-tabs a span { font-size: 0.8rem; opacity: 0.8; }
+.filter-tabs a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+.filter-tabs a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.admin-search input {
+  font: inherit; padding: 8px 12px; min-height: 40px; width: 240px; max-width: 100%;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text);
+}
+.admin-search input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.notice + .notice, .notice { margin-bottom: 16px; }
+.notice.success { background: color-mix(in srgb, #22c55e 12%, var(--surface)); border-color: color-mix(in srgb, #22c55e 40%, transparent); }
+.trash-link { margin-top: 24px; font-size: 0.95rem; }
+.trash-link a { color: var(--muted); }
+.btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+@media (max-width: 640px) {
+  .admin-filters { flex-direction: column; align-items: stretch; }
+  .admin-search input { width: 100%; }
+  .filter-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .filter-tabs a { flex: none; }
+}
+
+/* ---------- Photo descriptions (editor) ---------- */
+.photo-descriptions { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; background: var(--surface); font-weight: 400; }
+.photo-descriptions summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.photo-descriptions .hint { display: block; margin: 6px 0 10px; color: var(--muted); font-size: 0.875rem; }
+.photo-descriptions ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.photo-descriptions li { display: flex; align-items: center; gap: 12px; }
+.photo-descriptions .photo-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; flex: none; background: var(--surface-2); }
+.photo-descriptions li input { flex: 1; min-width: 0; }
+.photo-descriptions li.needs input { border-color: #f59e0b; background: color-mix(in srgb, #f59e0b 6%, var(--surface)); }
+
+/* ---------- Skip link ---------- */
+/* Hidden until focused with Tab, then shown over the navigation bar. */
+.skip-link {
+  position: fixed; top: 8px; left: 8px; z-index: 100; padding: 10px 16px; border-radius: 8px;
+  background: var(--accent); color: #fff; font-weight: 600; transform: translateY(-150%); transition: transform .15s;
+}
+.skip-link:focus { transform: none; text-decoration: none; outline: 2px solid #fff; outline-offset: 2px; }
+main:focus { outline: none; }
+
+/* ---------- Share & back to top ---------- */
+.share {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  margin: 40px 0 0; padding-top: 20px; border-top: 1px solid var(--border);
+}
+.share-label { color: var(--muted); font-size: 0.9rem; margin-right: 4px; }
+.share .btn { min-height: 40px; }
+.back-to-top {
+  position: fixed; right: 20px; bottom: 20px; z-index: 20; display: grid; place-items: center;
+  width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border); cursor: pointer;
+  background: var(--surface); color: var(--text); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s, transform .2s;
+}
+.back-to-top.visible { opacity: 1; transform: none; pointer-events: auto; }
+.back-to-top:hover { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .back-to-top { transition: none; } }
+
+/* ---------- Touch screens: bigger tap targets ---------- */
+/* Fingers need about 40px; mouse pointers keep the compact look. */
+@media (pointer: coarse) {
+  .tag { min-height: 34px; padding: 4px 12px; font-size: 0.85rem; }
+  .tag-list, .tag-bar { gap: 8px; }
+  .site-header nav { gap: 10px; }
+  .site-header nav a:not(.icon-button) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+  .icon-button, .theme-toggle { width: 42px; height: 42px; }
+  .rss-link { min-height: 44px; }
+  .back { display: inline-flex; align-items: center; min-height: 40px; }
+  .toc-item a { padding-top: 8px; padding-bottom: 8px; }
+  .toc-inline summary { min-height: 44px; display: flex; align-items: center; }
+  .copy-button { min-height: 36px; min-width: 56px; }
+  .heading-anchor { padding: 6px 8px; }
+}

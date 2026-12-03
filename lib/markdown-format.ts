@@ -175,3 +175,37 @@ export function continueList({ text, start, end }: Selection): TextEdit | null {
   const insert = `\n${indent}${next}${space}${task ? "[ ] " : ""}`;
   return { from: start, to: end, insert, selStart: start + insert.length, selEnd: start + insert.length };
 }
+
+// ---------------------------------------------------------------------------
+// Photo descriptions (alt text)
+// ---------------------------------------------------------------------------
+
+const IMAGE_RE = /!\[([^\]\n]*)\]\(([^)\s]+)((?:\s+"[^"\n]*")?)\)/g;
+
+export type MarkdownImage = { alt: string; url: string };
+
+/** Photos in a post, in order. Upload placeholders (no address yet) are skipped. */
+export function listImages(text: string): MarkdownImage[] {
+  return [...text.matchAll(IMAGE_RE)].map((m) => ({ alt: m[1], url: m[2] }));
+}
+
+/** Sets the description of the nth photo (counting as listImages does). */
+export function setImageAlt(text: string, nth: number, alt: string) {
+  const clean = alt.replace(/[\r\n]+/g, " ").replace(/[[\]]/g, "");
+  let i = 0;
+  return text.replace(IMAGE_RE, (whole, _alt, url, title) => (i++ === nth ? `![${clean}](${url}${title})` : whole));
+}
+
+/**
+ * True for descriptions that are really camera or screenshot file names
+ * ("IMG_2034", "DSC01234", "Screenshot 2026-12-03 at 10.15"), which mean
+ * nothing to someone using a screen reader.
+ */
+export function looksLikeFileName(alt: string) {
+  const a = alt.trim();
+  if (!a) return true;
+  if (/^(img|dsc|dscn|dcim|pxl|mvimg|gopr|photo|image|picture|pic|screenshot|screen shot|zrzut ekranu|capture|untitled|whatsapp image|signal)(?![a-z])[\s_-]*[\d\s_.:-]*(at[\s\d._:-]*)?(am|pm)?\s*(\(\d+\))?$/i.test(a)) return true;
+  if (/^[\w-]*\d{5,}[\w-]*$/.test(a)) return true; // long digit runs: 20261203_101500, 1701600000
+  if (/^[a-f0-9-]{20,}$/i.test(a)) return true; // random ids
+  return false;
+}

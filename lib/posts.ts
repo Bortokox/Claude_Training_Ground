@@ -315,7 +315,19 @@ export async function discardPendingChanges(id: string) {
   if (existing?.pendingChanges) await write({ ...existing, pendingChanges: null });
 }
 
+/** Removes the post's file. Use moveToTrash (lib/trash.ts) to delete from the admin panel. */
 export async function deletePost(id: string) {
   await fs.rm(fileFor(id), { force: true });
   fileCache.delete(`${id}.json`);
+}
+
+/**
+ * Puts a post back, e.g. from the recycle bin. Its address is kept unless
+ * another post has taken it in the meantime.
+ */
+export async function restorePost(post: Post) {
+  const taken = (await getAllPosts()).some((p) => p.slug === post.slug && p.id !== post.id);
+  const restored = normalize(taken ? { ...post, slug: await uniqueSlug(post.title || "untitled", post.id) } : post);
+  await write(restored);
+  return restored;
 }

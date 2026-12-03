@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { postDate, type Post } from "@/lib/posts";
-import { formatDate, readingTime } from "@/lib/format";
+import { formatDate, readingMinutes } from "@/lib/format";
+import { getLocale } from "@/lib/settings";
 import BlogImage from "./BlogImage";
 import TagList from "./TagList";
 
-export default function PostCard({ post, preload }: { post: Post; preload?: boolean }) {
+export default async function PostCard({ post, preload }: { post: Post; preload?: boolean }) {
+  const { settings, lang, t } = await getLocale();
   return (
     <article className="post-card">
       <div className="post-card-image">
@@ -16,12 +18,12 @@ export default function PostCard({ post, preload }: { post: Post; preload?: bool
             preload={preload}
           />
         ) : (
-          <div className="placeholder">BarTech</div>
+          <div className="placeholder">{settings.siteName}</div>
         )}
       </div>
       <div className="post-card-body">
         <p className="meta">
-          <time dateTime={postDate(post)}>{formatDate(postDate(post))}</time> · {readingTime(post.content)}
+          <time dateTime={postDate(post)}>{formatDate(postDate(post), lang)}</time> · {t.minRead(readingMinutes(post.content))}
         </p>
         <h2>
           {/* The ::after of this link stretches over the whole card. */}

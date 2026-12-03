@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { IMAGE_TYPES } from "@/lib/uploads";
+import { looksLikeFileName } from "@/lib/markdown-format";
 
 export async function uploadImage(file: File): Promise<string> {
   const body = new FormData();
@@ -15,8 +16,16 @@ export async function uploadImage(file: File): Promise<string> {
 export const imageFiles = (files: FileList | File[] | null | undefined) =>
   Array.from(files ?? []).filter((f) => f.type in IMAGE_TYPES);
 
-export const altText = (file: File) =>
-  file.name.replace(/\.[^.]+$/, "").replace(/[[\]]/g, "").replace(/^image$/, "") || "photo";
+/**
+ * Starting description for an uploaded photo: its file name if that's
+ * meaningful ("my-desk.jpg" -> "my desk"), otherwise empty, so the editor asks
+ * for one instead of telling screen-reader users "IMG_2034".
+ */
+export function altText(file: File) {
+  const name = file.name.replace(/\.[^.]+$/, "").replace(/[[\]]/g, "").trim();
+  if (looksLikeFileName(name)) return "";
+  return /\s/.test(name) ? name : name.replace(/[-_]+/g, " ");
+}
 
 /** Shared upload state for an editor: how many uploads are running, and the last error. */
 export function useUploads() {

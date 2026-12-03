@@ -1,9 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useT } from "./I18nProvider";
 
 /** Copies the text of the <pre> it sits next to. */
 export default function CopyButton() {
+  const t = useT();
   const ref = useRef<HTMLButtonElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -15,8 +17,8 @@ export default function CopyButton() {
   }
 
   return (
-    <button ref={ref} type="button" className="copy-button" onClick={copy} aria-label="Copy code">
-      {copied ? "Copied!" : "Copy"}
+    <button ref={ref} type="button" className="copy-button" onClick={copy} aria-label={t.copyCode}>
+      {copied ? t.copied : t.copy}
     </button>
   );
 }

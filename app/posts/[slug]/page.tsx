@@ -10,8 +10,11 @@ import TableOfContents from "@/components/TableOfContents";
 import { extractHeadings } from "@/lib/toc";
 import { getPostBySlug, getRelatedPosts, postDate } from "@/lib/posts";
 import { isAdmin } from "@/lib/auth";
-import { formatDate, readingTime } from "@/lib/format";
-import { FEED_ALTERNATE } from "@/lib/site";
+import { formatDate, readingMinutes } from "@/lib/format";
+import { feedAlternate } from "@/lib/site";
+import { getLocale } from "@/lib/settings";
+import ShareButtons from "@/components/ShareButtons";
+import BackToTop from "@/components/BackToTop";
 
 export const dynamic = "force-dynamic";
 
@@ -27,11 +30,12 @@ async function load(slug: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await load((await params).slug);
   if (!post) return {};
+  const { settings } = await getLocale();
   const images = post.coverImage ? [{ url: post.coverImage, alt: post.title }] : undefined;
   return {
     title: post.title,
     description: post.excerpt || undefined,
-    alternates: { canonical: `/posts/${post.slug}`, types: FEED_ALTERNATE },
+    alternates: { canonical: `/posts/${post.slug}`, types: feedAlternate(settings.siteName) },
     openGraph: {
       type: "article",
       title: post.title,
@@ -57,6 +61,7 @@ export default async function PostPage({ params }: Props) {
   const related = await getRelatedPosts(post);
   const headings = extractHeadings(post.content);
   const showToc = headings.length >= 2;
+  const { settings, lang, t } = await getLocale();
 
   return (
     <>
@@ -64,12 +69,12 @@ export default async function PostPage({ params }: Props) {
       <div className={`post-layout ${showToc ? "has-toc" : ""}`}>
         <article className="post" id="article">
           <Link href="/" className="back">
-            ← All posts
+            {t.allPosts}
           </Link>
-          {!post.published && <p className="badge draft">Draft — only you can see this</p>}
+          {!post.published && <p className="badge draft">{t.draftBadge}</p>}
           <h1>{post.title}</h1>
           <p className="meta">
-            <time dateTime={postDate(post)}>{formatDate(postDate(post))}</time> · {readingTime(post.content)}
+            <time dateTime={postDate(post)}>{formatDate(postDate(post), lang)}</time> · {t.minRead(readingMinutes(post.content))}
           </p>
           <TagList tags={post.tags} />
           {post.coverImage && (
@@ -77,6 +82,7 @@ export default async function PostPage({ params }: Props) {
           )}
           {showToc && <TableOfContents headings={headings} variant="inline" />}
           <Markdown>{post.content}</Markdown>
+          {post.published && <ShareButtons title={post.title} path={`/posts/${post.slug}`} />}
         </article>
         {showToc && (
           <aside className="post-aside">
@@ -87,7 +93,7 @@ export default async function PostPage({ params }: Props) {
 
       {related.posts.length > 0 && (
         <section className="related" aria-labelledby="related-heading">
-          <h2 id="related-heading">{related.byTags ? "Related posts" : "More from BarTech"}</h2>
+          <h2 id="related-heading">{related.byTags ? t.relatedPosts : t.moreFrom(settings.siteName)}</h2>
           <div className="post-grid">
             {related.posts.map((p) => (
               <PostCard key={p.id} post={p} />
@@ -95,6 +101,7 @@ export default async function PostPage({ params }: Props) {
           </div>
         </section>
       )}
+      <BackToTop />
     </>
   );
 }

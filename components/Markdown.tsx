@@ -4,6 +4,7 @@ import rehypeHighlight from "rehype-highlight";
 import { rehypeHeadingIds } from "@/lib/headings";
 import BlogImage from "./BlogImage";
 import CopyButton from "./CopyButton";
+import HeadingAnchor from "./HeadingAnchor";
 
 const components: Components = {
   pre: ({ children }) => (
@@ -16,13 +17,13 @@ const components: Components = {
   h2: ({ id, children }) => (
     <h2 id={id}>
       {children}
-      {id && <a href={`#${id}`} className="heading-anchor" aria-label="Link to this section">#</a>}
+      {id && <HeadingAnchor id={id} />}
     </h2>
   ),
   h3: ({ id, children }) => (
     <h3 id={id}>
       {children}
-      {id && <a href={`#${id}`} className="heading-anchor" aria-label="Link to this section">#</a>}
+      {id && <HeadingAnchor id={id} />}
     </h3>
   ),
   img: ({ src, alt }) => (typeof src === "string" ? <BlogImage src={src} alt={alt ?? ""} /> : null),

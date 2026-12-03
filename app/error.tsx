@@ -2,24 +2,26 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { useT } from "@/components/I18nProvider";
 
 // Shown instead of a blank "Internal Server Error" when a page fails.
 // The header and footer stay, so visitors can still get around.
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const t = useT();
   useEffect(() => console.error(error), [error]);
   return (
     <div className="empty">
-      <h1>Something went wrong</h1>
-      <p>This page couldn&apos;t be loaded. It may be a temporary problem, so try again in a moment.</p>
+      <h1>{t.errorTitle}</h1>
+      <p>{t.errorText}</p>
       <p className="actions" style={{ justifyContent: "center" }}>
         <button type="button" className="btn primary" onClick={reset}>
-          Try again
+          {t.tryAgain}
         </button>
         <Link href="/" className="btn">
-          Back to the blog
+          {t.backToBlog}
         </Link>
       </p>
-      {error.digest && <p className="muted"><small>Error code: {error.digest}</small></p>}
+      {error.digest && <p className="muted"><small>{t.errorCode}: {error.digest}</small></p>}
     </div>
   );
 }

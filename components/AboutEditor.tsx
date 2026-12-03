@@ -68,7 +68,7 @@ export default function AboutEditor({ page }: { page: AboutPage }) {
 
       <div className="actions editor-actions">
         <button type="submit" className="btn primary" disabled={saving || uploads.uploading}>
-          {saving ? "Saving…" : uploads.uploading ? "Waiting for uploads…" : <>Save<span className="wide-only">&nbsp;About page</span></>}
+          {saving ? "Saving…" : uploads.uploading ? "Waiting for uploads…" : <>Save<span className="wide-only"> About page</span></>}
         </button>
         <Link href="/about" className="btn" target="_blank">
           View page

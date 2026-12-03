@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useT } from "./I18nProvider";
 
 /** Updates the results as you type. Also works as a plain form without JS. */
 export default function SearchBox({ initialQuery }: { initialQuery: string }) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const [query, setQuery] = useState(initialQuery);
@@ -33,12 +35,12 @@ export default function SearchBox({ initialQuery }: { initialQuery: string }) {
         name="q"
         value={query}
         onChange={(e) => update(e.target.value)}
-        placeholder="Search posts, tags, code…"
-        aria-label="Search posts"
+        placeholder={t.searchPlaceholder}
+        aria-label={t.searchLabel}
         autoFocus
         autoComplete="off"
       />
-      {isPending && <span className="spinner" aria-label="Searching" />}
+      {isPending && <span className="spinner" aria-label={t.searching} />}
     </form>
   );
 }

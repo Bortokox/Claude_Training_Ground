@@ -117,8 +117,15 @@ Shows every post, newest first, with:
 - **Published:** the date the post was first published, or *Not published* for drafts (hover to see when the draft was started).
 - **Status:** *Published* (green) or *Draft* (yellow). Posts with autosaved edits that aren't live yet also show **Unsaved edits** (blue).
 - **View:** opens the post as readers see it. Drafts can be viewed too, but only by you; they show a "Draft" label.
-- **Edit** and **Delete** (asks for confirmation).
+- **Edit** and **Delete**. Delete moves the post to the [recycle bin](#the-recycle-bin); a bar at the top offers **Undo**.
 - Drafts without a title show as *(untitled)*.
+
+Above the list:
+
+- **Filters:** **All**, **Published**, **Drafts**, and **Unsaved edits** (only when some post has them), each with a count.
+- **Search box:** filters the list as you type, by title and tags. Every word must match; capitals and accents are ignored. It combines with the filters, e.g. drafts tagged React.
+
+The top buttons are **+ New post**, **Edit About page**, **Settings** and **Log out**. The **🗑 Recycle bin** link is under the list.
 
 On a phone the list becomes one card per post, with big **View** and **Edit** buttons and **Delete** set apart on the right so it's hard to tap by mistake. In the editor, the Save bar shrinks to a single row with a short status (e.g. *Saved 14:03*); **Back to posts** is hidden there, so use **Admin** in the navigation bar.
 
@@ -135,6 +142,25 @@ To edit it, click **Edit About page** on the posts list, or the **✏️ Edit th
 - **Text:** in [Markdown](#writing-posts-in-markdown), with the same photo tools as posts (drag & drop, paste, **📷 Insert photo**) and a **Preview** tab.
 
 Click **Save About page** (or press **Ctrl+S**, **⌘S** on a Mac) to publish your changes; there's no draft step and no autosave for this page. The status next to the buttons shows *Unsaved changes* until you save, and the browser warns you if you try to leave with unsaved changes. **View page** opens `/about` in a new tab.
+
+### The recycle bin
+
+Deleting a post doesn't destroy it: it moves to the recycle bin (`/admin/trash`, linked under the posts list) and disappears from the site.
+
+- **Restore** puts it back exactly as it was, with the same address. A published post goes live again right away. If another post took its address in the meantime, the restored one gets a new address ending in `-2`.
+- **Delete forever** removes it now. **Empty bin** does that for every post in the bin. Both ask first and can't be undone.
+- After **30 days** in the bin, a post is deleted forever automatically (checked whenever you open the posts list or the bin).
+- When a post is deleted forever, its photos are deleted too, **unless another post, a post still in the bin, or the About page uses them**.
+
+### Settings (`/admin/settings`)
+
+| Setting | Used for |
+| --- | --- |
+| **Blog name** | The logo, browser tabs, link previews, the RSS feed, phone home screens and the footer. In the logo, the last word (or the last capitalized part, like "Tech" in "BarTech") is shown in color. |
+| **Tagline** | The line under the name on the home page, and the description search engines and feed readers show. Can be empty. |
+| **Language for readers** | **English** or **Polski**. Changes the dates ("3 grudnia 2026"), reading time, buttons, labels, the search page, error pages and the default About text. The form shows an example as you choose. Your posts aren't translated, and the admin panel stays in English. |
+
+Changes are live as soon as you click **Save settings** (or press Ctrl+S). They're stored in `data/pages/settings.json`.
 
 ### Writing a post
 
@@ -174,6 +200,8 @@ Three ways, all of which insert the photo where your cursor is:
 3. Click **📷 Insert photo** and pick one or more files.
 
 While a photo uploads you'll see `![Uploading …]()` in the text; it turns into the real image when done. The publish buttons wait until uploads finish.
+
+**Photo descriptions.** Each photo has a short description (alt text) that screen readers read to blind visitors, and that's shown if the photo can't load. Under the text box, **Photo descriptions** lists every photo in the post with a box to type one. It opens by itself and is marked **needs a description** while any photo is missing one. A photo's file name is used as its description only when it means something (`my-desk.jpg` → "my desk"). Camera and screenshot names like `IMG_2034` or `Screenshot 2026-12-03…` are left empty, so you're asked for a real description. In Markdown the description is the part in brackets: `![My desk with two monitors](/uploads/…)`.
 
 Photos must be **JPG, PNG, GIF, WebP or AVIF**, up to **10 MB** each. On upload, BarTech automatically:
 
@@ -277,8 +305,13 @@ Notes:
 
 ### Features in detail
 
-- **Navigation bar:** the BarTech logo (links to the home page), **About**, search and the dark-mode button. It's a dark tech-style bar with a circuit-board pattern and light pulses moving along the traces. It stays at the top while scrolling. The pulses are switched off for visitors whose system asks for reduced motion, and they're drawn by the graphics card, so an open tab doesn't keep repainting the page or draining laptop and phone batteries.
+- **Navigation bar:** the logo (links to the home page), **About**, search and the dark-mode button. It's a dark tech-style bar with a circuit-board pattern and light pulses moving along the traces. It stays at the top while scrolling. The pulses are switched off for visitors whose system asks for reduced motion, and they're drawn by the graphics card, so an open tab doesn't keep repainting the page or draining laptop and phone batteries.
 - **Site icon:** a "B" with circuit nodes, used in browser tabs, bookmarks, and when a visitor adds the blog to a phone's home screen (with the name *BarTech* and a matching address-bar color).
+- **Share buttons:** under each post, **Copy link** copies the post's address, and on phones (and computers that support it) **Share** opens the device's own share menu: messages, mail, social apps and so on.
+- **Back to top:** a round ↑ button appears in the bottom-right corner once you've scrolled well into a post.
+- **Keyboard and screen readers:** pressing Tab on any page first shows a **Skip to content** link that jumps past the navigation. Photos have descriptions (see [Adding photos](#adding-photos-to-a-post)).
+- **Phones and tablets:** links, tags and buttons are larger on touch screens, so they're easy to tap.
+- **Language:** everything readers see is in English or Polish, set in [Settings](#settings-adminsettings).
 - **Error pages:** if a page fails to load, visitors see a friendly *Something went wrong* message with **Try again** and **Back to the blog**, inside the normal site layout, instead of a blank error.
 - **Dark mode:** follows the visitor's system setting by default. The sun/moon button in the header switches it, and the choice is remembered in that browser.
 - **Post dates:** posts show, and are sorted by, the date they were **first published**, not when you started writing them. So a post drafted on Monday and published on Friday shows Friday. Unpublishing and republishing keeps the original publish date.
@@ -316,8 +349,11 @@ data/
 │   └── 7b5b91c5-7efb-44a2-8d31-9b92899a69f9.json   ← one file per post
 ├── uploads/
 │   └── 3f2a…-2400x1350.jpg                         ← uploaded photos
+├── trash/
+│   └── 7b5b91c5-….json                            ← posts in the recycle bin (with the date deleted)
 └── pages/
-    └── about.json                                  ← the About page (created when first saved)
+    ├── about.json                                  ← the About page (created when first saved)
+    └── settings.json                               ← blog name, tagline, language (created when first saved)
 ```
 
 A post file looks like this:
@@ -422,7 +458,7 @@ tar czf "bartech-backup-$(date +%F).tar.gz" data
 
 To restore, stop the server and put the folder back as `data`.
 
-> Deleting a post doesn't delete its photos from `data/uploads`. They're harmless; you can remove unused ones by hand if space matters.
+> Posts in the recycle bin are in `data/trash`, so a backup includes them too. Photos are deleted only when a post is deleted forever, and only if nothing else uses them. Photos you uploaded to a post but then removed from its text stay in `data/uploads`; they're harmless.
 
 ---
 
@@ -492,9 +528,10 @@ app/                         Pages and server routes (Next.js App Router)
 ├── uploads/[name]/route.ts  Serves uploaded photos
 ├── api/upload/route.ts      Photo upload (admin only)
 ├── api/autosave/route.ts    Autosave (admin only)
-└── admin/                   Admin panel: list, new, edit, about, login, server actions
+└── admin/                   Admin panel: list, new, edit, about, settings, trash, login, server actions
 components/                  React components (editor, cards, table of contents, …)
-lib/                         Logic: posts storage, auth, search, Markdown helpers, settings
+lib/                         Logic: posts storage, recycle bin, auth, search, Markdown helpers, settings,
+                             translations (i18n.ts: add or change reader-facing text here)
 public/images/circuit.svg    Circuit-board pattern used in the navigation bar
 public/icons/                Larger icons for phone home screens
 proxy.ts                     Hides the admin panel and serves the secret login path

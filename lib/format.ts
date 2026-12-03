@@ -1,6 +1,4 @@
-export function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-}
+export { formatDate } from "./i18n";
 
 export function slugify(text: string) {
   return (
@@ -27,10 +25,11 @@ export function plainText(markdown: string) {
     .trim();
 }
 
-export function readingTime(markdown: string) {
+/** Estimated reading time in minutes (at least 1). */
+export function readingMinutes(markdown: string) {
   // Code blocks are skimmed, not read.
   const words = plainText(markdown.replace(/```[\s\S]*?```/g, " ")).split(" ").filter(Boolean).length;
-  return `${Math.max(1, Math.round(words / WORDS_PER_MINUTE))} min read`;
+  return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
 }
 
 /** "React, next.js , react" -> ["React", "next.js"] (deduplicated by slug) */

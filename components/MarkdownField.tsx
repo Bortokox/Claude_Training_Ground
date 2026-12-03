@@ -4,7 +4,8 @@ import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import Markdown from "./Markdown";
 import { ACCEPT_IMAGES } from "@/lib/uploads";
 import { altText, dropHandlers, imageFiles, uploadImage, type Uploads } from "./imageUpload";
-import { applyFormat, continueList, type FormatAction, type TextEdit } from "@/lib/markdown-format";
+import { applyFormat, continueList, listImages, looksLikeFileName, setImageAlt, type FormatAction, type TextEdit } from "@/lib/markdown-format";
+import BlogImage from "./BlogImage";
 import { useIsMac } from "./useSaveShortcut";
 
 /** Toolbar buttons: action, label for screen readers, what's shown, shortcut key. */
@@ -87,7 +88,7 @@ export default function MarkdownField({
     setTab("write");
 
     const el = textareaRef.current;
-    const placeholders = list.map((file) => `![Uploading ${altText(file)} #${++uploadCounter}…]()`);
+    const placeholders = list.map((file) => `![Uploading ${file.name.replace(/[[\]]/g, "")} #${++uploadCounter}…]()`);
     const insert = "\n" + placeholders.join("\n\n") + "\n";
     setValue((prev) => {
       const start = Math.min(el?.selectionStart ?? prev.length, prev.length);
@@ -186,6 +187,7 @@ export default function MarkdownField({
         placeholder={placeholder}
         hidden={tab !== "write"}
       />
+      {tab === "write" && <PhotoDescriptions content={value} setValue={setValue} />}
       {tab === "write" && (
         <small className="hint">
           Tip: select text and use the buttons above, or {mac ? "⌘" : "Ctrl+"}B, I and K. Drag &amp; drop or paste photos into
@@ -196,5 +198,50 @@ export default function MarkdownField({
         <div className="preview">{value.trim() ? <Markdown>{value}</Markdown> : <em>Nothing to preview.</em>}</div>
       )}
     </div>
+  );
+}
+
+/**
+ * Lists the photos in the text with a box for each one's description (alt
+ * text): read aloud by screen readers, and shown if a photo can't load.
+ */
+function PhotoDescriptions({ content, setValue }: { content: string; setValue: Dispatch<SetStateAction<string>> }) {
+  const images = listImages(content);
+  if (images.length === 0) return null;
+  const missing = images.filter((img) => looksLikeFileName(img.alt)).length;
+
+  return (
+    <details className="photo-descriptions" open={missing > 0 || undefined}>
+      <summary>
+        Photo descriptions{" "}
+        {missing > 0 ? (
+          <span className="badge draft">{missing === 1 ? "1 needs a description" : `${missing} need a description`}</span>
+        ) : (
+          <span className="badge published">All described</span>
+        )}
+      </summary>
+      <p className="hint">
+        Say what the photo shows, in a few words (e.g. &quot;My desk with two monitors&quot;). Screen readers read it to
+        blind visitors, and it&apos;s shown if the photo can&apos;t load.
+      </p>
+      <ol>
+        {images.map((img, i) => {
+          const needs = looksLikeFileName(img.alt);
+          return (
+            <li key={`${i}-${img.url}`} className={needs ? "needs" : undefined}>
+              <BlogImage src={img.url} alt="" sizes="56px" className="photo-thumb" />
+              <input
+                type="text"
+                value={img.alt}
+                maxLength={200}
+                onChange={(e) => setValue((prev) => setImageAlt(prev, i, e.target.value))}
+                placeholder="Describe this photo"
+                aria-label={`Description of photo ${i + 1}`}
+              />
+            </li>
+          );
+        })}
+      </ol>
+    </details>
   );
 }

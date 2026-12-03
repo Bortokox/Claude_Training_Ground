@@ -1,6 +1,7 @@
 import { getPublishedPosts, postDate } from "@/lib/posts";
 import { markdownToHtml } from "@/lib/markdown-html";
-import { SITE_DESCRIPTION, SITE_NAME, getSiteUrl } from "@/lib/site";
+import { getSiteUrl } from "@/lib/site";
+import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ const cdata = (s: string) => `<![CDATA[${s.replaceAll("]]>", "]]]]><![CDATA[>")}
 /** RSS 2.0 feed of the latest posts, with full content. */
 export async function GET() {
   const site = await getSiteUrl();
+  const { siteName, tagline, language } = await getSettings();
   const posts = (await getPublishedPosts()).slice(0, FEED_SIZE);
 
   const items = await Promise.all(
@@ -37,10 +39,10 @@ ${post.excerpt ? `      <description>${escapeXml(post.excerpt)}</description>\n`
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
-    <title>${SITE_NAME}</title>
+    <title>${escapeXml(siteName)}</title>
     <link>${escapeXml(site)}</link>
-    <description>${escapeXml(SITE_DESCRIPTION)}</description>
-    <language>en</language>
+    <description>${escapeXml(tagline || siteName)}</description>
+    <language>${language}</language>
     <atom:link href="${escapeXml(site)}/feed.xml" rel="self" type="application/rss+xml" />
 ${posts[0] ? `    <lastBuildDate>${new Date(posts[0].updatedAt).toUTCString()}</lastBuildDate>\n` : ""}${items.join("\n")}
   </channel>

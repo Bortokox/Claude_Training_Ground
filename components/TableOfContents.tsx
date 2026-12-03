@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Heading } from "@/lib/headings";
+import { useT } from "./I18nProvider";
 
 const HEADER_OFFSET = 96; // sticky nav bar + a little breathing room
 
@@ -72,19 +73,20 @@ export default function TableOfContents({ headings, variant }: { headings: Headi
   const [ids] = useState(() => headings.map((h) => h.id));
   const active = useActiveHeading(ids);
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  const t = useT();
 
   if (variant === "inline") {
     return (
       <details ref={detailsRef} className="toc toc-inline">
-        <summary>On this page</summary>
+        <summary>{t.onThisPage}</summary>
         <TocList headings={headings} active={active} onNavigate={() => detailsRef.current?.removeAttribute("open")} />
       </details>
     );
   }
 
   return (
-    <nav className="toc toc-sidebar" aria-label="Table of contents">
-      <p className="toc-title">On this page</p>
+    <nav className="toc toc-sidebar" aria-label={t.tableOfContents}>
+      <p className="toc-title">{t.onThisPage}</p>
       <TocList headings={headings} active={active} />
     </nav>
   );

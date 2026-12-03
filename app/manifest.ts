@@ -1,12 +1,16 @@
 import type { MetadataRoute } from "next";
-import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+import { getSettings } from "@/lib/settings";
+
+export const dynamic = "force-dynamic";
 
 // Lets phones "Add to Home Screen" with a proper name, icon and colors.
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const { siteName, tagline, language } = await getSettings();
   return {
-    name: SITE_NAME,
-    short_name: SITE_NAME,
-    description: SITE_DESCRIPTION,
+    name: siteName,
+    short_name: siteName,
+    description: tagline,
+    lang: language,
     start_url: "/",
     display: "standalone",
     background_color: "#0b1020",

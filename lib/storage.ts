@@ -11,3 +11,5 @@ export const uploadPath = (name: string) => path.join(/* turbopackIgnore: true *
 export const postPath = (file: string) => path.join(/* turbopackIgnore: true */ POSTS_DIR, file);
 export const PAGES_DIR = path.join(/* turbopackIgnore: true */ DATA_DIR, "pages");
 export const pagePath = (file: string) => path.join(/* turbopackIgnore: true */ PAGES_DIR, file);
+export const TRASH_DIR = path.join(/* turbopackIgnore: true */ DATA_DIR, "trash");
+export const trashPath = (file: string) => path.join(/* turbopackIgnore: true */ TRASH_DIR, file);

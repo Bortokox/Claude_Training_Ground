@@ -1,10 +1,18 @@
 "use client";
 
-export default function ConfirmButton({ message, children }: { message: string; children: React.ReactNode }) {
+export default function ConfirmButton({
+  message,
+  children,
+  className = "link-button danger",
+}: {
+  message: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <button
       type="submit"
-      className="link-button danger"
+      className={className}
       onClick={(e) => {
         if (!confirm(message)) e.preventDefault();
       }}
