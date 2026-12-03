@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 
 export const SESSION_COOKIE = "bartech_session";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -21,6 +21,15 @@ function safeEqual(a: string, b: string) {
 
 function sign(value: string) {
   return createHmac("sha256", secret()).update(value).digest("base64url");
+}
+
+/** Internal route that renders the login form. Never linked or reachable directly. */
+export const LOGIN_ROUTE = "/admin/login";
+
+/** The secret public URL of the login page (ADMIN_LOGIN_PATH, e.g. "/my-secret-door"). */
+export function getLoginPath() {
+  const p = process.env.ADMIN_LOGIN_PATH?.trim().replace(/\/+$/, "");
+  return p && p.startsWith("/") && !p.startsWith("/admin") ? p : LOGIN_ROUTE;
 }
 
 export function isPasswordConfigured() {
@@ -62,7 +71,10 @@ export async function isAdmin() {
   return verifySessionToken((await cookies()).get(SESSION_COOKIE)?.value);
 }
 
-/** Use at the top of every admin page and server action. */
+/**
+ * Use at the top of every admin page and server action. Visitors who are not
+ * logged in get a plain 404, so they can't tell the admin panel exists.
+ */
 export async function requireAdmin() {
-  if (!(await isAdmin())) redirect("/admin/login");
+  if (!(await isAdmin())) notFound();
 }

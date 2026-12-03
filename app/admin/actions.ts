@@ -17,7 +17,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
 
 export async function logout() {
   await endSession();
-  redirect("/admin/login");
+  redirect("/");
 }
 
 function readPost(formData: FormData): PostInput | string {

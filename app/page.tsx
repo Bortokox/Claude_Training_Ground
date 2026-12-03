@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getPublishedPosts } from "@/lib/posts";
 import { formatDate } from "@/lib/format";
+import { isAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,8 @@ export default async function HomePage() {
 
       {posts.length === 0 ? (
         <p className="empty">
-          No posts yet. <Link href="/admin/new">Write the first one</Link>.
+          No posts yet.{" "}
+          {(await isAdmin()) && <Link href="/admin/new">Write the first one</Link>}
         </p>
       ) : (
         <div className="post-grid">
