@@ -4,7 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
 import { parseTags } from "@/lib/format";
-import { createPost, deletePost as removePost, updatePost, type PostInput } from "@/lib/posts";
+import {
+  createPost,
+  deletePost as removePost,
+  discardPendingChanges as discardPending,
+  updatePost,
+  type PostInput,
+} from "@/lib/posts";
 
 export type FormState = { error?: string };
 
@@ -33,7 +39,8 @@ function readPost(formData: FormData): PostInput | string {
     content,
     coverImage: coverImage || null,
     tags: parseTags(String(formData.get("tags") ?? "")),
-    published: formData.get("published") === "on",
+    // Set by the button that was clicked: "Publish"/"Save changes" or "Save draft"/"Unpublish".
+    published: formData.get("intent") === "publish",
   };
 }
 
@@ -55,4 +62,11 @@ export async function deletePost(formData: FormData) {
   await removePost(String(formData.get("id")));
   revalidatePath("/", "layout");
   redirect("/admin");
+}
+
+/** Throws away autosaved edits of a published post; the live version stays. */
+export async function discardPendingChanges(id: string) {
+  await requireAdmin();
+  await discardPending(id);
+  revalidatePath("/admin", "layout");
 }

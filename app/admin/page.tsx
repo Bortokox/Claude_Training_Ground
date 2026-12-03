@@ -43,12 +43,17 @@ export default async function AdminPage() {
             {posts.map((post) => (
               <tr key={post.id}>
                 <td>
-                  <Link href={`/admin/edit/${post.id}`}>{post.title}</Link>
+                  <Link href={`/admin/edit/${post.id}`}>{post.title || <em className="untitled">(untitled)</em>}</Link>
                 </td>
                 <td>
                   <span className={`badge ${post.published ? "published" : "draft"}`}>
                     {post.published ? "Published" : "Draft"}
                   </span>
+                  {post.pendingChanges && (
+                    <span className="badge pending" title="Autosaved edits that aren't live yet">
+                      Unsaved edits
+                    </span>
+                  )}
                 </td>
                 <td>{formatDate(post.createdAt)}</td>
                 <td className="row-actions">
@@ -56,7 +61,7 @@ export default async function AdminPage() {
                   <Link href={`/admin/edit/${post.id}`}>Edit</Link>
                   <form action={deletePost}>
                     <input type="hidden" name="id" value={post.id} />
-                    <ConfirmButton message={`Delete "${post.title}"?`}>Delete</ConfirmButton>
+                    <ConfirmButton message={`Delete "${post.title || "untitled draft"}"?`}>Delete</ConfirmButton>
                   </form>
                 </td>
               </tr>

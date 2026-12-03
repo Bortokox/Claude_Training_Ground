@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import Markdown from "./Markdown";
-import { savePost } from "@/app/admin/actions";
+import { discardPendingChanges, savePost } from "@/app/admin/actions";
+import { useAutosave, type AutosaveMode, type AutosaveStatus } from "./useAutosave";
 import { ACCEPT_IMAGES, IMAGE_TYPES } from "@/lib/uploads";
 import type { Post } from "@/lib/posts";
 
@@ -24,10 +25,47 @@ const altText = (file: File) =>
 
 let uploadCounter = 0;
 
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+function AutosaveIndicator({ status, mode, savedAt, error }: { status: AutosaveStatus; mode: AutosaveMode; savedAt: string | null; error: string }) {
+  let text: string;
+  if (status === "saving") text = "Saving…";
+  else if (status === "error") text = error.startsWith("You've been logged out") ? error : `Couldn't autosave (${error}). Retrying…`;
+  else if (status === "dirty") text = "Unsaved changes…";
+  else if (status === "saved" && savedAt)
+    text = mode === "pending" ? `Changes autosaved at ${timeOf(savedAt)}, not live until you click Save` : `Draft saved at ${timeOf(savedAt)}`;
+  else text = mode === "pending" ? "Autosave on: edits stay private until you click Save" : "Autosave on";
+  return (
+    <span className={`autosave-status ${status}`} role="status" aria-live="polite">
+      <span className="dot" aria-hidden="true" />
+      {text}
+    </span>
+  );
+}
+
 export default function PostEditor({ post }: { post?: Post }) {
   const [state, action, saving] = useActionState(savePost, {});
-  const [content, setContent] = useState(post?.content ?? "");
-  const [cover, setCover] = useState(post?.coverImage ?? "");
+  // A published post with autosaved edits opens with those edits.
+  const pendingEdits = post?.published ? post.pendingChanges : null;
+  const initial = pendingEdits ?? post;
+  const [content, setContent] = useState(initial?.content ?? "");
+  const [cover, setCover] = useState(initial?.coverImage ?? "");
+  const formRef = useRef<HTMLFormElement>(null);
+  const autosave = useAutosave({
+    formRef,
+    initialId: post?.id ?? "",
+    initialMode: post?.published ? "pending" : "draft",
+  });
+  const [discarding, startDiscard] = useTransition();
+  const isPublished = post?.published ?? false;
+  const { schedule, resume } = autosave;
+
+  // Content and cover change without an input event (photo uploads), so watch them too.
+  useEffect(() => schedule(), [content, cover, schedule]);
+  // If saving failed, the editor stays open: keep autosaving.
+  useEffect(() => {
+    if (state.error) resume();
+  }, [state, resume]);
   const [tab, setTab] = useState<"write" | "preview">("write");
   const [pending, setPending] = useState(0);
   const [uploadError, setUploadError] = useState("");
@@ -35,6 +73,7 @@ export default function PostEditor({ post }: { post?: Post }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const inlineInputRef = useRef<HTMLInputElement>(null);
   const uploading = pending > 0;
+  const busy = saving || uploading || discarding;
 
   async function track<T>(work: Promise<T>) {
     setPending((n) => n + 1);
@@ -105,23 +144,55 @@ export default function PostEditor({ post }: { post?: Post }) {
   }
 
   return (
-    <form action={action} className="form editor">
-      {post && <input type="hidden" name="id" value={post.id} />}
+    <form
+      ref={formRef}
+      action={action}
+      className="form editor"
+      onInput={schedule}
+      onSubmit={(e) => {
+        if (!e.defaultPrevented && e.currentTarget.checkValidity()) autosave.stop(); // Save takes over from here
+      }}
+    >
+      <input type="hidden" name="id" value={autosave.postId} />
       <input type="hidden" name="coverImage" value={cover} />
+
+      {pendingEdits && (
+        <div className="notice">
+          <p>
+            You&apos;re seeing edits autosaved on {new Date(pendingEdits.savedAt).toLocaleString()} that aren&apos;t live yet.
+            Readers still see the published version until you click <strong>Save changes</strong>.
+          </p>
+          <button
+            type="button"
+            className="btn"
+            disabled={discarding}
+            onClick={() => {
+              if (!confirm("Discard the autosaved edits and go back to the published version?")) return;
+              autosave.stop();
+              startDiscard(async () => {
+                await discardPendingChanges(post!.id);
+                window.location.reload();
+              });
+            }}
+          >
+            {discarding ? "Discarding…" : "Discard edits"}
+          </button>
+        </div>
+      )}
 
       <label>
         Title
-        <input name="title" defaultValue={post?.title} required placeholder="My awesome post" />
+        <input name="title" defaultValue={initial?.title} required placeholder="My awesome post" />
       </label>
 
       <label>
         Short description <small>(shown on cards and in link previews)</small>
-        <input name="excerpt" defaultValue={post?.excerpt} placeholder="One or two sentences" />
+        <input name="excerpt" defaultValue={initial?.excerpt} placeholder="One or two sentences" />
       </label>
 
       <label>
         Tags <small>(comma separated, e.g. React, Next.js, Tutorial)</small>
-        <input name="tags" defaultValue={post?.tags.join(", ")} placeholder="React, Next.js" />
+        <input name="tags" defaultValue={initial?.tags.join(", ")} placeholder="React, Next.js" />
       </label>
 
       <div className="field">
@@ -205,20 +276,31 @@ export default function PostEditor({ post }: { post?: Post }) {
       </div>
       {uploadError && <p className="error">{uploadError}</p>}
 
-      <label className="checkbox">
-        <input type="checkbox" name="published" defaultChecked={post?.published ?? true} />
-        Published (uncheck to save as a draft)
-      </label>
-
       {state.error && <p className="error">{state.error}</p>}
 
-      <div className="actions">
-        <button type="submit" className="btn primary" disabled={saving || uploading}>
-          {saving ? "Saving…" : uploading ? "Waiting for uploads…" : post ? "Save changes" : "Publish post"}
+      {/* The clicked button's name/value ("intent") tells the server what to do. */}
+      <div className="actions editor-actions">
+        <button type="submit" name="intent" value="publish" className="btn primary" disabled={busy}>
+          {saving ? "Saving…" : uploading ? "Waiting for uploads…" : isPublished ? "Save changes" : "Publish"}
+        </button>
+        <button
+          type="submit"
+          name="intent"
+          value="draft"
+          className="btn"
+          disabled={busy}
+          onClick={(e) => {
+            if (isPublished && !confirm("Unpublish this post? It will be hidden from readers and kept as a draft.")) {
+              e.preventDefault();
+            }
+          }}
+        >
+          {isPublished ? "Unpublish" : "Save draft"}
         </button>
         <Link href="/admin" className="btn">
-          Cancel
+          Back to posts
         </Link>
+        <AutosaveIndicator status={autosave.status} mode={autosave.mode} savedAt={autosave.savedAt} error={autosave.error} />
       </div>
     </form>
   );

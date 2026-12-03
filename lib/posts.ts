@@ -16,7 +16,16 @@ export type Post = {
   published: boolean;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Autosaved edits to a published post that aren't live yet. Readers keep
+   * seeing the fields above until the admin clicks Save (or discards these).
+   */
+  pendingChanges: PendingChanges | null;
 };
+
+/** The parts of a post the editor autosaves (everything except publish state). */
+export type PostContent = Pick<Post, "title" | "excerpt" | "content" | "coverImage" | "tags">;
+export type PendingChanges = PostContent & { savedAt: string };
 
 export type PostInput = {
   title: string;
@@ -31,7 +40,7 @@ const ID_RE = /^[a-f0-9-]{36}$/;
 
 // Fill in fields added after a post was first saved.
 function normalize(raw: Post): Post {
-  return { ...raw, tags: Array.isArray(raw.tags) ? raw.tags : [] };
+  return { ...raw, tags: Array.isArray(raw.tags) ? raw.tags : [], pendingChanges: raw.pendingChanges ?? null };
 }
 
 function fileFor(id: string) {
@@ -122,7 +131,7 @@ export async function getRelatedPosts(post: Post, limit = 3) {
 }
 
 async function uniqueSlug(title: string, excludeId?: string) {
-  const base = slugify(title);
+  const base = slugify(title || "untitled");
   const taken = new Set((await getAllPosts()).filter((p) => p.id !== excludeId).map((p) => p.slug));
   let slug = base;
   for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`;
@@ -145,6 +154,7 @@ export async function createPost(input: PostInput) {
     ...input,
     createdAt: now,
     updatedAt: now,
+    pendingChanges: null,
   };
   await write(post);
   return post;
@@ -154,9 +164,51 @@ export async function updatePost(id: string, input: PostInput) {
   const existing = await getPostById(id);
   if (!existing) throw new Error("Post not found");
   const slug = existing.title === input.title ? existing.slug : await uniqueSlug(input.title, id);
-  const post: Post = { ...existing, ...input, slug, updatedAt: new Date().toISOString() };
+  // Saving applies everything, so any autosaved pending changes are now live.
+  const post: Post = { ...existing, ...input, slug, updatedAt: new Date().toISOString(), pendingChanges: null };
   await write(post);
   return post;
+}
+
+const sameContent = (a: PostContent, b: PostContent) =>
+  a.title === b.title &&
+  a.excerpt === b.excerpt &&
+  a.content === b.content &&
+  a.coverImage === b.coverImage &&
+  a.tags.join("\u0000") === b.tags.join("\u0000");
+
+/**
+ * Autosave from the editor.
+ * - No id: creates a new draft (title may still be empty).
+ * - Draft: saves straight into the post.
+ * - Published post: stores the edits as pendingChanges; the live post is untouched.
+ */
+export async function autosavePost(id: string | null, content: PostContent) {
+  const now = new Date().toISOString();
+  if (!id) {
+    const post = await createPost({ ...content, published: false });
+    return { post, mode: "draft" as const, savedAt: now };
+  }
+
+  const existing = await getPostById(id);
+  if (!existing) throw new Error("Post not found");
+
+  if (existing.published) {
+    const pendingChanges = sameContent(existing, content) ? null : { ...content, savedAt: now };
+    const post = { ...existing, pendingChanges };
+    await write(post);
+    return { post, mode: "pending" as const, savedAt: now };
+  }
+
+  const slug = existing.title === content.title ? existing.slug : await uniqueSlug(content.title, id);
+  const post: Post = { ...existing, ...content, slug, updatedAt: now, pendingChanges: null };
+  await write(post);
+  return { post, mode: "draft" as const, savedAt: now };
+}
+
+export async function discardPendingChanges(id: string) {
+  const existing = await getPostById(id);
+  if (existing?.pendingChanges) await write({ ...existing, pendingChanges: null });
 }
 
 export async function deletePost(id: string) {

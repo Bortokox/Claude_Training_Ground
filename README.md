@@ -30,7 +30,11 @@ For production: `npm run build && npm start`.
 - Dark mode: follows your system setting, with a toggle in the header that remembers your choice
 - Link previews (Open Graph / Twitter cards) with title, description and cover photo when posts are shared
 - Optimized images: photos are resized per screen, served as AVIF/WebP and lazy-loaded
-- Admin panel: create, edit, delete posts; publish or keep as draft; tags
+- Admin panel: create, edit, delete posts; **Publish** / **Save draft** / **Unpublish**; tags
+- Autosave while you type (about 1.5 s after you stop, at least every 15 s):
+  - new posts and drafts are saved as drafts (new posts appear in the list right away)
+  - edits to a published post are kept as private "unsaved edits"; readers see the live version until you click **Save changes**, and you can **Discard edits**
+  - a last save is sent if you close the tab or leave the editor; failed saves retry automatically
 - Photos: drag & drop or paste straight into the editor, or use **Insert photo** (multiple at once)
 - Uploaded photos are auto-rotated, capped at 2400 px wide, and stripped of EXIF/GPS metadata
 - Live Markdown preview
